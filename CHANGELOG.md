@@ -1,6 +1,12 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.6] - 2026-12-20
+- Saving on a phone (Esti: "it should download straight to your Photos app, and same for Android"; "file name on save doesn't work"): a phone cannot write to Photos directly, so Save opens the phone's share sheet with the named file; tap Save Image (iPhone) or Save to device (Android) and it lands in Photos. The formats on a phone are PNG and JPEG (new, small, works everywhere). Where sharing is unavailable (Instagram's in-app browser) a dialog shows the picture to touch and hold, with a download link and a hint to open the page in Safari or Chrome. The image is encoded while you type the name, so the share sheet opens right on the tap (browsers need it inside the gesture).
+- The wrong file name (a UUID like `1fd421cd-….png`) was the browser ignoring the download name for blob links, typical in in-app browsers and some phone browsers; the share sheet and the touch-and-hold dialog carry the real name.
+- JPEG added to the format list on every device.
+- From the 0.9.5 rebbe (must): a full-size save no longer builds a 100+ MB grain table on a phone (it hashes per pixel instead; only preview sizes use the cached table). Also: the 6-level mirror cap applies to quick frames only (not the settled frame or a small image's save), the main canvas is created with willReadFrequently, and the comments match the code.
+
 ## [0.9.5] - 2026-12-20
 - Smooth dials (Esti: "the dials are super laggy"). Measured with the CPU slowed 6x (about a mid-range phone): one full-size frame took 909 ms, so the dial under your finger froze for most of a second. Now:
   - while you change anything, the picture is computed small (280 px) and scaled up into the same canvas: 37 ms a frame at 6x (6 ms on a laptop); about 330 ms after the last change one full-size frame replaces it;

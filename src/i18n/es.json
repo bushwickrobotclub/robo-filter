@@ -100,5 +100,14 @@
  "p_logo_max": "logo (máx.)",
  "_translation": "claude",
  "_tr_note_claude": "traducción hecha por Claude (una IA); todavía sin revisar por una persona.",
- "_tr_note_human": "traducción revisada por una persona."
+ "_tr_note_human": "traducción revisada por una persona.",
+ "f_jpeg": "JPEG · pequeño, funciona en todas partes",
+ "photos_hint": "En el teléfono, Guardar abre el menú de compartir: elige Guardar imagen (iPhone) o Guardar en el dispositivo (Android) para poner la imagen en Fotos.",
+ "inapp_hint": "Estás en un navegador integrado (como el de Instagram), que no puede nombrar ni conservar descargas. Abre esta página en Safari o Chrome para un mejor resultado.",
+ "shared": "compartido: elige Guardar imagen para conservarla en Fotos",
+ "result_title": "Guardar en Fotos",
+ "hold_to_save": "Mantén pulsada la imagen y elige Guardar en Fotos (iPhone) o Descargar imagen (Android).",
+ "close": "Cerrar",
+ "download": "descargar",
+ "hold_info": "mantén pulsada la imagen para guardarla"
 }

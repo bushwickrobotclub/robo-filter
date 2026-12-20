@@ -55,10 +55,11 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #saveIcon{font-size:46px;line-height:1}
 #upload{background:var(--field)}
 #dragHint{position:fixed;inset:10px;z-index:40;border:3px dashed var(--violet);border-radius:8px;background:color-mix(in srgb,var(--paper) 82%,transparent);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink);pointer-events:none}
-#dragHint[hidden],#modal[hidden],#smodal[hidden]{display:none}
-#modal,#smodal{position:fixed;inset:0;z-index:50;background:rgba(15,22,48,.6);display:flex;align-items:center;justify-content:center}
-#modal .card,#smodal .card{background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:6px;padding:18px;width:340px;max-width:90vw;max-height:90dvh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
-#modal h2,#smodal h2{margin:0 0 10px}#modal img{width:100%;max-height:min(260px,40dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}
+#dragHint[hidden],#modal[hidden],#smodal[hidden],#rmodal[hidden]{display:none}
+#modal,#smodal,#rmodal{position:fixed;inset:0;z-index:50;background:rgba(15,22,48,.6);display:flex;align-items:center;justify-content:center}
+#modal .card,#smodal .card,#rmodal .card{background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:6px;padding:18px;width:340px;max-width:90vw;max-height:90dvh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#modal h2,#smodal h2,#rmodal h2{margin:0 0 10px}#rmodal img{width:100%;max-height:min(320px,45dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}#rmodal p{color:var(--muted);font-size:12px}#rname{margin-top:8px;word-break:break-all}
+#rdl{display:block;flex:1;text-align:center;padding:9px;margin:6px 0;border:2px solid var(--line);border-radius:4px;background:var(--key-bg);color:var(--key-fg);font-weight:bold;text-decoration:none}#modal img{width:100%;max-height:min(260px,40dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}
 #mname{margin-top:8px;word-break:break-all}#modal p{color:var(--muted);font-size:12px}
 #smodal label{font-size:12px}#smodal input[type=text]{width:100%;margin:4px 0 10px;padding:8px;background:var(--field);border:2px solid var(--line);border-radius:4px;font-size:14px}
 #smodal select{margin:4px 0 8px}#smodal small{display:block;margin-bottom:10px}#smodal small[hidden]{display:none}
@@ -136,6 +137,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <label>File name<input id="sname" type="text" spellcheck="false" autocomplete="off"></label>
  <label>Format <select id="fmt" aria-label="file format" title="file format">
   <option value="png">PNG · lossless, boring, perfect</option>
+  <option value="jpeg">JPEG · small, works everywhere</option>
   <option value="webp">WebP · open, small</option>
   <option value="qoi">QOI · &quot;quite OK&quot;, lossless, tiny code</option>
   <option value="ff">farbfeld · suckless, 16-bit RGBA</option>
@@ -144,9 +146,12 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <small id="sinfo"></small>
  <small id="shint" hidden></small>
  <div class="row"><button id="sno">Cancel</button><button id="sok" class="primary">Save</button></div></div></div>
+<div id="rmodal" hidden role="dialog" aria-modal="true" aria-labelledby="rtitle">
+ <div class="card"><h2 id="rtitle">Save to Photos</h2><img id="rimg" alt=""><div id="rname"></div><p>Touch and hold the picture, then choose Save to Photos (iPhone) or Download image (Android).</p><p id="rhint"></p>
+ <div class="row"><button id="rclose">Close</button><a id="rdl" role="button">download</a></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
-const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","use_title":"Use this image?","use_alt":"preview of the dropped image","use_note":"It replaces the picture you're working on. Your dial settings stay.","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","cap_orig":"showing the original","p_ig_moire":"ig-moire","p_ig_subtle":"ig-subtle","p_ig_strong":"ig-strong","p_logo_max":"logo (max)"};
+const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","use_title":"Use this image?","use_alt":"preview of the dropped image","use_note":"It replaces the picture you're working on. Your dial settings stay.","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","cap_orig":"showing the original","p_ig_moire":"ig-moire","p_ig_subtle":"ig-subtle","p_ig_strong":"ig-strong","p_logo_max":"logo (max)","f_jpeg":"JPEG · small, works everywhere","photos_hint":"On a phone, Save opens the share sheet: choose Save Image (iPhone) or Save to device (Android) to put the picture in Photos.","inapp_hint":"You are in an in-app browser (like Instagram's), which can't name or keep downloads. Open this page in Safari or Chrome for the best result.","shared":"shared: choose Save Image to keep it in Photos","result_title":"Save to Photos","hold_to_save":"Touch and hold the picture, then choose Save to Photos (iPhone) or Download image (Android).","close":"Close","download":"download","hold_info":"touch and hold the picture to save it"};
 const fmt = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
 const K = [ // key, label, min, max, step, default (the IG look), [unused]
@@ -373,7 +378,7 @@ function encPPM(d, w, h){                       // netpbm P6
   const hd = new TextEncoder().encode(`P6\n${w} ${h}\n255\n`), o = new Uint8Array(hd.length + w*h*3); o.set(hd);
   for (let i=0, j=hd.length;i<w*h;i++){ o[j++] = d[i*4]; o[j++] = d[i*4+1]; o[j++] = d[i*4+2]; } return o;
 }
-const FMT = {png:'.png', webp:'.webp', qoi:'.qoi', ff:'.ff', ppm:'.ppm'};
+const FMT = {png:'.png', jpeg:'.jpg', webp:'.webp', qoi:'.qoi', ff:'.ff', ppm:'.ppm'};
 $('fmt').value = Object.hasOwn(FMT, store.get('brcFmt') || '') ? store.get('brcFmt') : 'png';
 const stem = () => (img && img.name ? img.name : 'image').replace(/\.[^.]+$/,'') + '-moire';
 function download(blob, name){ const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
@@ -381,47 +386,86 @@ function download(blob, name){ const a = document.createElement('a'), u = URL.cr
 // Bigger pictures are saved scaled down to fit, and the status line says so, instead of failing silently.
 const MAX_PX = 4096*4096;
 function saveWidth(){ let W = img.width; while (W > 1 && W * Math.round(img.height*W/img.width) > MAX_PX) W = Math.min(W - 1, Math.floor(W * Math.sqrt(MAX_PX / (W * Math.round(img.height*W/img.width))))); return W; }
+const TOUCH = () => matchMedia('(pointer: coarse)').matches;
+const INAPP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|Snapchat|MicroMessenger|\bLine\//i.test(navigator.userAgent);   // in-app browsers cannot name or keep downloads
+let prepared = null, preparedFmt = '';
+const curFmt = () => Object.hasOwn(FMT, $('fmt').value) ? $('fmt').value : 'png';
 function openSave(){
   if (!img){ $('info').textContent = T.need_image; return; }
-  $('shint').hidden = CAN_PICK; $('shint').textContent = T.dl_hint; $('sname').value = stem(); $('sinfo').textContent = fmt(T.full_size, {w: img.width, h: img.height}); lastFocus = document.activeElement;
+  const phone = TOUCH();      // on a phone only PNG and JPEG (Photos can keep those), and Save opens the share sheet
+  for (const o of $('fmt').options){ const ok = !phone || o.value === 'png' || o.value === 'jpeg'; o.hidden = !ok; o.disabled = !ok; }
+  if (phone && !['png', 'jpeg'].includes($('fmt').value)) $('fmt').value = 'png';
+  $('shint').hidden = phone ? false : CAN_PICK; $('shint').textContent = phone ? (INAPP ? T.photos_hint + ' ' + T.inapp_hint : T.photos_hint) : T.dl_hint;
+  $('sname').value = stem(); $('sinfo').textContent = fmt(T.full_size, {w: img.width, h: img.height}); lastFocus = document.activeElement;
   $('smodal').hidden = false; $('sname').focus(); $('sname').select();
+  setTimeout(prepare, 60);    // encode while she types the name, so the share sheet can open right on the tap (browsers want it inside the gesture)
 }
-function closeSave(){ $('smodal').hidden = true; if (lastFocus) lastFocus.focus(); }
-const MIME = {png:'image/png', webp:'image/webp', qoi:'application/octet-stream', ff:'application/octet-stream', ppm:'image/x-portable-pixmap'};
+function closeSave(keep){ $('smodal').hidden = true; if (!keep){ prepared = null; preparedFmt = ''; } if (lastFocus) lastFocus.focus(); }
+const MIME = {png:'image/png', jpeg:'image/jpeg', webp:'image/webp', qoi:'application/octet-stream', ff:'application/octet-stream', ppm:'image/x-portable-pixmap'};
 const CAN_PICK = 'showSaveFilePicker' in window;      // Chromium only; Firefox/Safari save to the browser's Downloads folder
 async function output(blob, base, ext, handle, note){
   if (handle){ const w = await handle.createWritable(); await w.write(blob); await w.close(); $('info').textContent = fmt(T.saved_to, {name: handle.name}) + note; return; }
   download(blob, base + ext); $('info').textContent = fmt(T.saved_dl, {name: base + ext, kb: (blob.size/1024).toFixed(0)}) + note;
 }
+async function encodeSave(f){        // -> {blob, ext, note}
+  const W = saveWidth(), c = document.createElement('canvas'); render(c, W);
+  if (!c.width || !c.height) throw new Error(T.err_canvas);
+  const note = W < img.width ? fmt(T.scaled, {w: c.width, h: c.height}) : '';
+  if (f === 'png' || f === 'webp' || f === 'jpeg'){
+    const b = await new Promise(r => c.toBlob(r, MIME[f], 0.95));
+    if (!b) throw new Error(T.err_encode);
+    if (b.type !== MIME[f]) return {blob: b, ext: '.png', note: note + (f === 'webp' ? T.webp_png : '')};   // this browser can't write it: it gave a PNG
+    return {blob: b, ext: FMT[f], note};
+  }
+  const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data, w = c.width, h = c.height;
+  const bytes = f === 'qoi' ? encQOI(d,w,h) : f === 'ff' ? encFF(d,w,h) : encPPM(d,w,h);
+  return {blob: new Blob([bytes], {type: MIME[f]}), ext: FMT[f], note};
+}
+function prepare(){ const f = curFmt(); if (prepared && preparedFmt === f) return; preparedFmt = f; prepared = encodeSave(f).catch(e => ({error: e})); }
+$('fmt').addEventListener('change', () => { if (!$('smodal').hidden) prepare(); });
+async function shareFile(blob, name){       // the share sheet is how a web page reaches Photos: iPhone "Save Image", Android "Save to device"
+  try { const file = new File([blob], name, {type: blob.type}); if (!navigator.canShare || !navigator.canShare({files: [file]})) return 'no'; await navigator.share({files: [file], title: name}); return 'shared'; }
+  catch (e){ return e && e.name === 'AbortError' ? 'cancel' : 'no'; }
+}
+let resultUrl = '';
+function showResult(blob, name){              // fallback where sharing is unavailable (in-app browsers): touch and hold the picture
+  if (resultUrl) URL.revokeObjectURL(resultUrl); resultUrl = URL.createObjectURL(blob);
+  $('rimg').src = resultUrl; $('rimg').alt = name; $('rdl').href = resultUrl; $('rdl').download = name; $('rname').textContent = name;
+  $('rhint').textContent = INAPP ? T.inapp_hint : ''; lastFocus = document.activeElement; $('rmodal').hidden = false; $('rclose').focus();
+}
+function closeResult(){ $('rmodal').hidden = true; $('rimg').removeAttribute('src'); if (resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl = ''; } if (lastFocus) lastFocus.focus(); }
+$('rclose').onclick = closeResult;
+$('rmodal').addEventListener('keydown', e => { trapTab(e, $('rmodal')); if (e.key === 'Escape') closeResult(); });
+$('rmodal').addEventListener('click', e => { if (e.target === $('rmodal')) closeResult(); });
 async function doSave(){
   if (!img) return closeSave();
-  const f = Object.hasOwn(FMT, $('fmt').value) ? $('fmt').value : 'png'; store.set('brcFmt', f);
-  const base = ($('sname').value.trim() || stem()).replace(/[\\/:*?"<>|]/g,'-').replace(/\.(png|webp|qoi|ff|ppm)$/i,'');
-  closeSave();
+  const f = curFmt(); store.set('brcFmt', f);
+  const base = ($('sname').value.trim() || stem()).replace(/[\\/:*?"<>|]/g,'-').replace(/\.(png|jpe?g|webp|qoi|ff|ppm)$/i,'');
+  const phone = TOUCH();
+  closeSave(true);
   let handle = null;
-  if (CAN_PICK){                                    // ask for the location first (needs the click's user activation)
+  if (CAN_PICK && !phone){                          // ask for the location first (needs the click's user activation)
     try { handle = await showSaveFilePicker({suggestedName: base + FMT[f], types: [{description: f.toUpperCase(), accept: {[MIME[f]]: [FMT[f]]}}]}); }
-    catch (e){ if (e.name === 'AbortError') return; handle = null; }
+    catch (e){ if (e.name === 'AbortError'){ prepared = null; preparedFmt = ''; return; } handle = null; }
   }
   $('info').textContent = T.saving;
   try {
-    const W = saveWidth(), c = document.createElement('canvas'); render(c, W);
-    if (!c.width || !c.height) throw new Error(T.err_canvas);
-    const note = W < img.width ? fmt(T.scaled, {w: c.width, h: c.height}) : '';
-    if (f === 'png' || f === 'webp'){
-      const b = await new Promise(r => c.toBlob(r, 'image/'+f, 0.95));
-      if (!b) throw new Error(T.err_encode);
-      if (f === 'webp' && b.type !== 'image/webp') return await output(b, base, '.png', null, note + T.webp_png);
-      return await output(b, base, FMT[f], handle, note);
+    prepare();                                       // already done by the dialog in the usual case
+    const res = await prepared; prepared = null; preparedFmt = '';
+    if (res.error) throw res.error;
+    const {blob, ext, note} = res;
+    if (phone && !handle){
+      const r = await shareFile(blob, base + ext);
+      if (r === 'shared'){ $('info').textContent = T.shared; return; }
+      if (r === 'cancel'){ $('info').textContent = ''; return; }
+      showResult(blob, base + ext); $('info').textContent = T.hold_info; return;
     }
-    const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data, w = c.width, h = c.height;
-    const bytes = f === 'qoi' ? encQOI(d,w,h) : f === 'ff' ? encFF(d,w,h) : encPPM(d,w,h);
-    return await output(new Blob([bytes], {type: MIME[f]}), base, FMT[f], handle, note);
+    return await output(blob, base, ext, handle, note);
   } catch (e){
     $('info').textContent = fmt(T.save_fail, {why: e && e.name === 'RangeError' ? T.err_memory : (e && e.message) || T.err_unknown});
   }
 }
-$('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = closeSave;
+$('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = () => closeSave();
 // Keep Tab inside an open dialog (aria-modal promises that).
 function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button')].filter(x => !x.disabled && x.offsetParent);
   if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
@@ -480,18 +524,18 @@ function renderOverlay(){
 }
 $('appfx').onchange = () => { $('cap').lastElementChild.style.display = $('appfx').checked ? '' : 'none'; scheduleOverlay(); }; addEventListener('resize', scheduleOverlay);
 // While dials move, the picture is computed small (LOW_W) and scaled up into the same canvas, so the dial under your finger
-// keeps up even on a phone; 320 ms after the last change one full-size frame replaces it. (Measured: 800 px = 909 ms a frame
-// at 6x CPU slowdown, 280 px = about 110 ms.) The app-wide overlay is redrawn only when things settle.
+// keeps up even on a phone; 330 ms after the last change one full-size frame replaces it. (Measured at 6x CPU slowdown:
+// 800 px = 909 ms a frame before, about 290 ms now; 280 px = about 37 ms.) The app-wide overlay is redrawn only when things settle.
 function drawPreview(){
   if (!img) return;
   const Wf = Math.min(img.width, FULL_W);
   const quick = !hold && performance.now() - lastTouch < 320 && Wf > LOW_W;
   if (!quick) return render($('c'), Wf);
   lowCanvas = lowCanvas || document.createElement('canvas');
-  render(lowCanvas, LOW_W);
+  render(lowCanvas, LOW_W, true);
   const c = $('c'), Hf = Math.round(img.height * Wf / img.width);
   if (c.width !== Wf || c.height !== Hf){ c.width = Wf; c.height = Hf; }
-  const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(lowCanvas, 0, 0, Wf, Hf);
+  const x = c.getContext('2d', {willReadFrequently:true}); x.imageSmoothingEnabled = true; x.drawImage(lowCanvas, 0, 0, Wf, Hf);
 }
 function schedule(){
   lastTouch = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(drawPreview);
@@ -517,7 +561,7 @@ function boxBlur(d,w,h){
   return o;
 }
 // grain: hash(n) = frac(sin(n*12.9898)*43758.5453), n = x*7.1+y*13.3+k, minus .5. It depends only on the size, so it is made once per size.
-const HK = 12.9898, noiseCache = new Map();
+const HK = 12.9898, noiseCache = new Map(), NOISE_MAX_PX = 1200000;
 function getNoise(W, H){
   const key = W + 'x' + H; if (noiseCache.has(key)) return noiseCache.get(key);
   const c1 = Math.cos(HK), s1 = Math.sin(HK), c2 = Math.cos(2*HK), s2 = Math.sin(2*HK), nz = new Float32Array(W*H*3);
@@ -527,13 +571,13 @@ function getNoise(W, H){
     hv = (ga*c1 + gb*s1)*43758.5453; nz[j+1] = hv - Math.floor(hv) - .5;
     hv = (ga*c2 + gb*s2)*43758.5453; nz[j+2] = hv - Math.floor(hv) - .5;
   }
-  if (W*H <= 1200000){ if (noiseCache.size >= 3) noiseCache.delete(noiseCache.keys().next().value); noiseCache.set(key, nz); }   // keep a few preview-sized tables (a full-size save makes its own and drops it)
+  if (noiseCache.size >= 3) noiseCache.delete(noiseCache.keys().next().value); noiseCache.set(key, nz);   // a few preview-sized tables (only called for W*H <= NOISE_MAX_PX)
   return nz;
 }
-function mirror(ctx, canvas, W, H){
+function mirror(ctx, canvas, W, H, quick){
   let n = depthOf(S.mDepth); if (n < 1) return;
   n = Math.min(n, Math.ceil(Math.log(1/Math.max(W,H)) / Math.log(S.mScale)) + 1);   // past this the copy is sub-pixel
-  if (W <= LOW_W) n = Math.min(n, 6);                                              // quick preview: a shallower tunnel
+  if (quick) n = Math.min(n, 6);                                                   // quick preview frames: a shallower tunnel
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const base = mk(); base.getContext('2d').drawImage(canvas,0,0);
   let a = mk(), b = mk(); a.getContext('2d').drawImage(base,0,0);          // a = current result
@@ -548,14 +592,14 @@ function mirror(ctx, canvas, W, H){
   }
   ctx.clearRect(0,0,W,H); ctx.drawImage(a,0,0);
 }
-function render(canvas, W){
+function render(canvas, W, quick){
   if (!img) return;
   const H = Math.round(img.height*W/img.width);
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   ctx.drawImage(img,0,0,W,H);
   if (hold) return;
-  mirror(ctx, canvas, W, H);
+  mirror(ctx, canvas, W, H, quick);
   if (S.intensity <= 0) return;
   const src = ctx.getImageData(0,0,W,H); const dry = new Uint8ClampedArray(src.data); let px = src.data; const mix = S.intensity/100;
   const p = S, sc = W/1179;
@@ -568,7 +612,7 @@ function render(canvas, W){
   const sw = p.stripeWave*sc, splitsc = p.split*sc, stripeP = p.stripe*sc, beatP = p.beatPeriod*sc, beatOn = p.beatPeriod>0 && p.beatAmt>0, sharp = p.stripeSharp;
   const sinP = new Float64Array(W), cosP = new Float64Array(W), sinB = new Float64Array(W), cosB = new Float64Array(W);
   for (let x=0;x<W;x++){ const P = x/(330*sc), B = x/(500*sc); sinP[x] = Math.sin(P); cosP[x] = Math.cos(P); sinB[x] = Math.sin(B); cosB[x] = Math.cos(B); }
-  const grainOn = p.grain !== 0, noise = grainOn ? getNoise(W, H) : null;
+  const grainOn = p.grain !== 0, noise = grainOn && W*H <= NOISE_MAX_PX ? getNoise(W, H) : null;   // big (save-size) frames hash per pixel instead of building a 100+ MB table
   for (let y=0;y<H;y++){
     let shift = p.wobble*sc*(Math.sin(TAU*y/(30*sc)+p.seed)+.5*Math.sin(TAU*y/(30*sc*.37)+2*p.seed));
     if (p.tear>0 && hash(Math.floor(y/3)+p.seed)>.97) shift += (hash(y+1)-.5)*2*p.tear*sc;
@@ -588,7 +632,7 @@ function render(canvas, W){
         const base = .5+.5*cv, pulse = sharp === 1 ? base : Math.pow(base, sharp);
         v *= (1-p.stripeAmt)+p.stripeAmt*pulse*1.6;
         if (beatOn){ const bv = k===0 ? cb0 : (k===1 ? -.5*cb0 + R3*sb0 : -.5*cb0 - R3*sb0); v *= (1-p.beatAmt)+p.beatAmt*(.5+.5*bv)*1.6; }
-        if (grainOn) v += noise[(y*W+x)*3+k]*p.grain;
+        if (grainOn) v += (noise ? noise[(y*W+x)*3+k] : hash(x*7.1+y*13.3+k)-.5)*p.grain;
         o[i+k] = (Math.min(Math.max(v,0),1)*255)*mix + dry[i+k]*(1-mix);
       }
       o[i+3] = 255;

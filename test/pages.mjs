@@ -54,6 +54,12 @@ for (const [file, lang, variant] of PAGES) {
   ok(dlg === (lang === 'en' ? en : es).save_dlg, `${tag}: save dialog title is "${dlg}"`);
   ok(await p.evaluate(() => document.querySelectorAll('#knobs .knob, #mknobs .knob').length) >= 13, `${tag}: dials built`);
   await ctx.close();
+  // a full-size save must not build a big grain table (memory on phones): sizes over the limit hash per pixel and cache nothing
+  { const gc = await b.newContext(); const gp = await gc.newPage(); await gp.goto(pathToFileURL(join(root, file)).href); await gp.waitForTimeout(100);
+    const r = await gp.evaluate(() => { const src = document.createElement('canvas'); src.width = 1500; src.height = 1000; src.getContext('2d').fillRect(0, 0, 1500, 1000); img = src; img.name = 't';
+      S.grain = .05; const before = noiseCache.size; render(document.createElement('canvas'), 1500); const big = noiseCache.size; render(document.createElement('canvas'), 400); return { before, big, small: noiseCache.size }; });
+    ok(r.big === r.before && r.small === r.before + 1, `${tag}: grain table only for preview sizes (cache ${r.before} -> ${r.big} after a 1.5 MP frame -> ${r.small} after a 0.4 MP one)`);
+    await gc.close(); }
   // smooth dials: while things change the picture is computed small and scaled up, then one full frame 330 ms after the last change
   { const pc = await b.newContext(); const pp = await pc.newPage(); await pp.goto(pathToFileURL(join(root, file)).href); await pp.waitForTimeout(100);
     const r = await pp.evaluate(async () => {
@@ -71,6 +77,23 @@ for (const [file, lang, variant] of PAGES) {
     ok(r.all[r.all.length - 1] === 800 && r.canvasW === 800, `${tag}: a full-size frame replaces it when you stop (canvas ${r.canvasW}px)`);
     ok(r.ratio > 3, `${tag}: a small frame costs under a third of a full one (x${r.ratio.toFixed(1)} faster)`);
     await pc.close(); }
+  // saving on a phone goes to Photos via the share sheet (named file), or, where sharing is unavailable, a touch-and-hold picture
+  for (const mode of ['share', 'fallback']) {
+    const mc = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true }); const mp = await mc.newPage(); const merrs = []; mp.on('pageerror', e => merrs.push(e.message));
+    await mp.addInitScript(m => { window.__shared = []; if (m === 'share') { navigator.canShare = d => !!(d && d.files && d.files.length); navigator.share = async d => { window.__shared.push(d.files[0].name + ':' + d.files[0].type + ':' + d.files[0].size); }; }
+      else { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } }, mode);
+    await mp.goto(pathToFileURL(join(root, file)).href); await mp.waitForTimeout(100);
+    await mp.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; c.getContext('2d').fillRect(0, 0, 600, 400); img = c; img.name = 'photo.jpg'; });
+    await mp.click('#save'); await mp.waitForTimeout(150);
+    const opts = await mp.evaluate(() => [...document.querySelectorAll('#fmt option')].filter(o => !o.hidden && !o.disabled).map(o => o.value));
+    if (mode === 'share') ok(opts.join() === 'png,jpeg', `${tag}: on a phone the format list is PNG and JPEG only (${opts.join()})`);
+    await mp.fill('#sname', 'my pic'); await mp.click('#sok'); await mp.waitForTimeout(700);
+    if (mode === 'share') { const sh = await mp.evaluate(() => window.__shared); ok(sh.length === 1 && /^my pic\.png:image\/png:\d+$/.test(sh[0]), `${tag}: Save opens the share sheet with the named file (${sh[0]})`); }
+    else { const vis = await mp.evaluate(() => !document.getElementById('rmodal').hidden && document.getElementById('rimg').src.startsWith('blob:') && document.getElementById('rdl').download);
+      ok(vis === 'my pic.png', `${tag}: without sharing, a touch-and-hold picture dialog opens (${vis})`); }
+    ok(merrs.length === 0, `${tag}: phone save (${mode}) has no page errors ${merrs.join(';')}`);
+    await mc.close();
+  }
   // translation note: exactly one on every Spanish page (the club gate's rule), none on the English pages
   const notes = html.match(/<p class="tr-note">[^<]*<\/p>/g) || [];
   const want = lang === 'es' ? `<p class="tr-note">${es._translation === 'human' ? es._tr_note_human : es._tr_note_claude}</p>` : null;
