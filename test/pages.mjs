@@ -54,6 +54,23 @@ for (const [file, lang, variant] of PAGES) {
   ok(dlg === (lang === 'en' ? en : es).save_dlg, `${tag}: save dialog title is "${dlg}"`);
   ok(await p.evaluate(() => document.querySelectorAll('#knobs .knob, #mknobs .knob').length) >= 13, `${tag}: dials built`);
   await ctx.close();
+  // smooth dials: while things change the picture is computed small and scaled up, then one full frame 330 ms after the last change
+  { const pc = await b.newContext(); const pp = await pc.newPage(); await pp.goto(pathToFileURL(join(root, file)).href); await pp.waitForTimeout(100);
+    const r = await pp.evaluate(async () => {
+      const src = document.createElement('canvas'); src.width = 1000; src.height = 1500; const g = src.getContext('2d'); g.fillStyle = '#336'; g.fillRect(0, 0, 1000, 1500); g.fillStyle = '#fc6'; g.fillRect(200, 300, 400, 300);
+      img = src; img.name = 't';
+      const calls = []; const r0 = render; render = (c, W) => { calls.push(W); return r0(c, W); };
+      const time = (W) => { const a = performance.now(); r0(document.createElement('canvas'), W); return performance.now() - a; };
+      time(800); time(280); const full = time(800), low = time(280);
+      S.stripeAmt = .5; schedule(); S.stripeAmt = .6; schedule();                       // two quick changes: one small frame (rAF coalesces)
+      await new Promise(res => setTimeout(res, 120)); const early = calls.slice();
+      await new Promise(res => setTimeout(res, 500)); render = r0;
+      return { early, all: calls, canvasW: document.getElementById('c').width, ratio: full / Math.max(low, .01) };
+    });
+    ok(r.early.length >= 1 && r.early.every(w => w === 280), `${tag}: while adjusting, frames are computed small (${r.early.join(',')})`);
+    ok(r.all[r.all.length - 1] === 800 && r.canvasW === 800, `${tag}: a full-size frame replaces it when you stop (canvas ${r.canvasW}px)`);
+    ok(r.ratio > 3, `${tag}: a small frame costs under a third of a full one (x${r.ratio.toFixed(1)} faster)`);
+    await pc.close(); }
   // translation note: exactly one on every Spanish page (the club gate's rule), none on the English pages
   const notes = html.match(/<p class="tr-note">[^<]*<\/p>/g) || [];
   const want = lang === 'es' ? `<p class="tr-note">${es._translation === 'human' ? es._tr_note_human : es._tr_note_claude}</p>` : null;

@@ -1,6 +1,14 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.5] - 2026-12-20
+- Smooth dials (Esti: "the dials are super laggy"). Measured with the CPU slowed 6x (about a mid-range phone): one full-size frame took 909 ms, so the dial under your finger froze for most of a second. Now:
+  - while you change anything, the picture is computed small (280 px) and scaled up into the same canvas: 37 ms a frame at 6x (6 ms on a laptop); about 330 ms after the last change one full-size frame replaces it;
+  - the full-size frame itself is 3x faster (909 to 293 ms): per-column and per-row trig computed once, the three colour phases from one cos and one sin, no `pow` at sharpness 1, the grain noise table made once per size, and a two-pass soft-focus blur;
+  - the app-wide 75% overlay is redrawn only when things settle; the infinite-mirror tunnel is at most 6 levels deep in the quick frames.
+- The CLI-vs-app pixel parity is unchanged (mean difference about 1/255).
+- Tests: quick frames are small and a full frame follows; a small frame costs under a third of a full one.
+
 ## [0.9.4] - 2026-12-20
 - Spanish pages carry a visible translation note, as the club site's gate now requires: "traducción hecha por Claude (una IA); todavía sin revisar por una persona." (one `<p class="tr-note">` in the footer, plus its small stylesheet in the head). Set `_translation` to `"human"` in `src/i18n/es.json` when a person has reviewed the Spanish and the note becomes "traducción revisada por una persona." English pages have none.
 - Upload dialog: the picture preview is at most 40% of the screen height, so the buttons are on screen on a landscape phone.

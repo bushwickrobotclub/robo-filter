@@ -186,6 +186,7 @@ const INT_DEFAULT = 75;
 const S = {intensity: INT_DEFAULT}; for (const k of [...K, ...M]) S[k[0]] = k[5];
 const $ = id => document.getElementById(id);
 let img = null, hold = false, raf = 0;
+const LOW_W = 280, FULL_W = 800; let lastTouch = 0, settleT = 0, lowCanvas = null;   // preview widths: quick while you adjust, crisp when you stop
 
 // UI: rotary knobs (drag up/down, wheel, arrow keys; shift = fine; double-click = reset)
 const knobs = $('knobs'), KN = {};
@@ -473,14 +474,61 @@ function renderOverlay(){
   ctx.putImageData(im,0,0);
 }
 $('appfx').onchange = () => { $('cap').lastElementChild.style.display = $('appfx').checked ? '' : 'none'; scheduleOverlay(); }; addEventListener('resize', scheduleOverlay);
-function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render($('c'), Math.min(img ? img.width : 0, 800))); scheduleOverlay(); }
+// While dials move, the picture is computed small (LOW_W) and scaled up into the same canvas, so the dial under your finger
+// keeps up even on a phone; 320 ms after the last change one full-size frame replaces it. (Measured: 800 px = 909 ms a frame
+// at 6x CPU slowdown, 280 px = about 110 ms.) The app-wide overlay is redrawn only when things settle.
+function drawPreview(){
+  if (!img) return;
+  const Wf = Math.min(img.width, FULL_W);
+  const quick = !hold && performance.now() - lastTouch < 320 && Wf > LOW_W;
+  if (!quick) return render($('c'), Wf);
+  lowCanvas = lowCanvas || document.createElement('canvas');
+  render(lowCanvas, LOW_W);
+  const c = $('c'), Hf = Math.round(img.height * Wf / img.width);
+  if (c.width !== Wf || c.height !== Hf){ c.width = Wf; c.height = Hf; }
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(lowCanvas, 0, 0, Wf, Hf);
+}
+function schedule(){
+  lastTouch = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(drawPreview);
+  clearTimeout(settleT); settleT = setTimeout(() => { lastTouch = 0; drawPreview(); scheduleOverlay(); }, 330);
+}
 
 // --- the filter (same maths as src/moire.swift crt mode) ---
 function hash(n){ const v = Math.sin(n*12.9898)*43758.5453; return v - Math.floor(v); }
-function boxBlur(d,w,h){ const o = new Uint8ClampedArray(d); for (let y=0;y<h;y++) for (let x=0;x<w;x++) for (let k=0;k<3;k++){ let s=0,n=0; for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if (xx>=0&&xx<w&&yy>=0&&yy<h){ s+=d[(yy*w+xx)*4+k]; n++; } } o[(y*w+x)*4+k]=s/n; } return o; }
+// 3x3 box blur over in-bounds neighbours only, done as two 1-D passes (about 5x faster than 9 taps a pixel; same numbers)
+function boxBlur(d,w,h){
+  const t = new Uint16Array(w*h*3), o = new Uint8ClampedArray(d);
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+    const i = (y*w+x)*4, j = (y*w+x)*3, l = x>0 ? i-4 : i, r = x<w-1 ? i+4 : i, nl = x>0 ? 1 : 0, nr = x<w-1 ? 1 : 0;
+    for (let k=0;k<3;k++) t[j+k] = d[i+k] + (nl ? d[l+k] : 0) + (nr ? d[r+k] : 0);
+  }
+  for (let y=0;y<h;y++){
+    const ny = 1 + (y>0 ? 1 : 0) + (y<h-1 ? 1 : 0);
+    for (let x=0;x<w;x++){
+      const j = (y*w+x)*3, i = (y*w+x)*4, n = (1 + (x>0 ? 1 : 0) + (x<w-1 ? 1 : 0)) * ny;
+      for (let k=0;k<3;k++) o[i+k] = (t[j+k] + (y>0 ? t[j-w*3+k] : 0) + (y<h-1 ? t[j+w*3+k] : 0)) / n;
+    }
+  }
+  return o;
+}
+// grain: hash(n) = frac(sin(n*12.9898)*43758.5453), n = x*7.1+y*13.3+k, minus .5. It depends only on the size, so it is made once per size.
+const HK = 12.9898, noiseCache = new Map();
+function getNoise(W, H){
+  const key = W + 'x' + H; if (noiseCache.has(key)) return noiseCache.get(key);
+  const c1 = Math.cos(HK), s1 = Math.sin(HK), c2 = Math.cos(2*HK), s2 = Math.sin(2*HK), nz = new Float32Array(W*H*3);
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const t = (x*7.1+y*13.3)*HK, ga = Math.sin(t), gb = Math.cos(t), j = (y*W+x)*3;
+    let hv = ga*43758.5453; nz[j] = hv - Math.floor(hv) - .5;
+    hv = (ga*c1 + gb*s1)*43758.5453; nz[j+1] = hv - Math.floor(hv) - .5;
+    hv = (ga*c2 + gb*s2)*43758.5453; nz[j+2] = hv - Math.floor(hv) - .5;
+  }
+  if (W*H <= 1200000){ if (noiseCache.size >= 3) noiseCache.delete(noiseCache.keys().next().value); noiseCache.set(key, nz); }   // keep a few preview-sized tables (a full-size save makes its own and drops it)
+  return nz;
+}
 function mirror(ctx, canvas, W, H){
   let n = depthOf(S.mDepth); if (n < 1) return;
   n = Math.min(n, Math.ceil(Math.log(1/Math.max(W,H)) / Math.log(S.mScale)) + 1);   // past this the copy is sub-pixel
+  if (W <= LOW_W) n = Math.min(n, 6);                                              // quick preview: a shallower tunnel
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const base = mk(); base.getContext('2d').drawImage(canvas,0,0);
   let a = mk(), b = mk(); a.getContext('2d').drawImage(base,0,0);          // a = current result
@@ -511,21 +559,31 @@ function render(canvas, W){
   const out = ctx.createImageData(W,H), o = out.data;
   const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180);
   const cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
-  const TAU = Math.PI*2;
+  const TAU = Math.PI*2, R3 = 0.8660254037844386;   // sin(2π/3); cos(2π/3) = -.5: the three channel phases come from one cos + one sin per pixel
+  const sw = p.stripeWave*sc, splitsc = p.split*sc, stripeP = p.stripe*sc, beatP = p.beatPeriod*sc, beatOn = p.beatPeriod>0 && p.beatAmt>0, sharp = p.stripeSharp;
+  const sinP = new Float64Array(W), cosP = new Float64Array(W), sinB = new Float64Array(W), cosB = new Float64Array(W);
+  for (let x=0;x<W;x++){ const P = x/(330*sc), B = x/(500*sc); sinP[x] = Math.sin(P); cosP[x] = Math.cos(P); sinB[x] = Math.sin(B); cosB[x] = Math.cos(B); }
+  const grainOn = p.grain !== 0, noise = grainOn ? getNoise(W, H) : null;
   for (let y=0;y<H;y++){
     let shift = p.wobble*sc*(Math.sin(TAU*y/(30*sc)+p.seed)+.5*Math.sin(TAU*y/(30*sc*.37)+2*p.seed));
     if (p.tear>0 && hash(Math.floor(y/3)+p.seed)>.97) shift += (hash(y+1)-.5)*2*p.tear*sc;
+    const Q = y/(700*sc) - p.seed, sinQ = Math.sin(Q), cosQ = Math.cos(Q), A = y/(3.1*sc)+p.seed, sinA = Math.sin(A), cosA = Math.cos(A), Rw = .7*Math.sin(y/(7.3*sc));
     for (let x=0;x<W;x++){
-      const wave = p.stripeWave*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
-      const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;
+      let wave = 0;
+      if (sw !== 0){ const g = .5+.5*(sinP[x]*cosQ - cosP[x]*sinQ); wave = sw*g*g*(sinA*cosB[x] + cosA*sinB[x] + Rw); }
+      const u = x*ca+y*sa+wave, i = (y*W+x)*4;
+      const th = TAU*u/stripeP, cs = Math.cos(th), sn = Math.sin(th);
+      let cb0 = 0, sb0 = 0;
+      if (beatOn){ const tb = TAU*(x*cb+y*sb)/beatP; cb0 = Math.cos(tb); sb0 = Math.sin(tb); }
       for (let k=0;k<3;k++){
-        let sx = x+shift+(1-k)*p.split*sc; sx = Math.min(Math.max(sx,0),W-1);
+        let sx = x+shift+(1-k)*splitsc; sx = Math.min(Math.max(sx,0),W-1);
         const x0 = sx|0, x1 = Math.min(x0+1,W-1), f = sx-x0;
         let v = (px[(y*W+x0)*4+k]*(1-f)+px[(y*W+x1)*4+k]*f)/255;
-        const pulse = Math.pow(.5+.5*Math.cos(TAU*(u/(p.stripe*sc)-k/3)), p.stripeSharp);
+        const cv = k===0 ? cs : (k===1 ? -.5*cs + R3*sn : -.5*cs - R3*sn);
+        const base = .5+.5*cv, pulse = sharp === 1 ? base : Math.pow(base, sharp);
         v *= (1-p.stripeAmt)+p.stripeAmt*pulse*1.6;
-        if (p.beatPeriod>0 && p.beatAmt>0) v *= (1-p.beatAmt)+p.beatAmt*(.5+.5*Math.cos(TAU*(ub/(p.beatPeriod*sc)-k/3)))*1.6;
-        v += (hash(x*7.1+y*13.3+k)-.5)*p.grain;
+        if (beatOn){ const bv = k===0 ? cb0 : (k===1 ? -.5*cb0 + R3*sb0 : -.5*cb0 - R3*sb0); v *= (1-p.beatAmt)+p.beatAmt*(.5+.5*bv)*1.6; }
+        if (grainOn) v += noise[(y*W+x)*3+k]*p.grain;
         o[i+k] = (Math.min(Math.max(v,0),1)*255)*mix + dry[i+k]*(1-mix);
       }
       o[i+3] = 255;
