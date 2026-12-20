@@ -89,7 +89,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #hold{touch-action:manipulation}
 body:not(.has-img) .needs-img{display:none !important}
 body.has-img #empty{display:none}
-@media (pointer: coarse){.drop-only{display:none}}   // nobody drops files on a phone
+@media (pointer: coarse){.drop-only{display:none}}   /* nobody drops files on a phone */
 #empty{max-width:24rem;margin:2rem auto;padding:1.5rem;border:2px dashed var(--line);border-radius:6px;text-align:center;color:var(--muted)}
 #empty b{color:var(--ink);font-size:1.1rem}
 
@@ -520,6 +520,7 @@ function setHasImg(){ document.body.classList.add('has-img'); }
 function load(file){
   const gen = ++loadGen, im = new Image(), u = URL.createObjectURL(file);   // gen: a slower, older load must never overwrite a newer one
   im.onload = async () => {
+    if (gen !== loadGen){ URL.revokeObjectURL(u); return; }          // a newer load started meanwhile
     const w = im.naturalWidth, h = im.naturalHeight, big = Math.max(w, h);
     if (img && img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
     let work = im, note = '';
@@ -535,7 +536,7 @@ function load(file){
     if (old instanceof HTMLCanvasElement && old !== work) old.width = old.height = 0;   // hand the replaced picture's memory back
     $('info').textContent = note || `${w}×${h}`; schedule();
   };
-  im.onerror = () => { URL.revokeObjectURL(u); $('info').textContent = fmt(T.cant_open, {name: file.name}); };
+  im.onerror = () => { URL.revokeObjectURL(u); if (gen === loadGen) $('info').textContent = fmt(T.cant_open, {name: file.name}); };
   im.src = u;
 }
 $('upload').onclick = () => $('file').click();

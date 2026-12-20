@@ -117,5 +117,5 @@
  "empty_hint": "sube una imagen para empezar",
  "empty_hint2": "o suelta una en cualquier parte de la página",
  "d_brightness": "brillo",
- "brightness_title": "Brillo: aclara u oscurece la imagen antes del filtro (0 = sin cambio). Los negros y los blancos se quedan, los tonos medios se mueven."
+ "brightness_title": "Brillo: aclara u oscurece la imagen antes del filtro (0 = sin cambio). Los negros y los blancos no cambian, los tonos medios se mueven."
 }

@@ -32,6 +32,8 @@ for (const [file, lang, variant] of PAGES) {
   const html = readFileSync(join(root, file), 'utf8'), tag = `${variant} ${lang}`;
   ok(!/\{\{\w+\}\}/.test(html), `${tag}: no leftover {{placeholders}}`);
   ok(html.includes(`<html lang="${lang}">`), `${tag}: <html lang="${lang}">`);
+  const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n');
+  ok(!/[;{}]\s*\/\/ /.test(css), `${tag}: no JS-style // comments in the CSS (one silently dropped a whole rule)`);
   ok(html.includes(`<title>robo-filter ${version}</title>`) && html.includes(`<small>${version}</small>`), `${tag}: version ${version} in title and header`);
   ok(html.includes('content="noindex"'), `${tag}: noindex`);
   ok(html.includes(`/tree/v${version}">`), `${tag}: footer source link points at the v${version} tag`);
@@ -75,6 +77,7 @@ for (const [file, lang, variant] of PAGES) {
     await ep.goto(pathToFileURL(join(root, file)).href); await ep.waitForTimeout(100);
     const hidden = await ep.evaluate(() => ['save', 'hold', 'copy', 'reset', 'preset', 'bigknob', 'rowS', 'rowT'].filter(id => document.getElementById(id).offsetParent !== null));
     ok(hidden.length === 0, `${tag}: before a picture is loaded these are hidden: save, show original, copy, reset, presets, dials, templates ${hidden.length ? '(still visible: ' + hidden.join(',') + ')' : ''}`);
+    ok(await ep.evaluate(() => getComputedStyle(document.getElementById('empty')).borderStyle) === 'dashed', `${tag}: the empty-state box is styled (dashed border)`);
     ok(await ep.evaluate(() => document.getElementById('upload').offsetParent !== null && document.getElementById('empty').offsetParent !== null), `${tag}: the upload button and the 'upload an image to start' prompt are shown`);
     const r = await ep.evaluate(async () => {
       const mk = (w, h, name) => new Promise(res => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#c63'; g.fillRect(0, 0, w, h); g.fillStyle = '#36c'; g.fillRect(w / 4, h / 4, w / 2, h / 2); c.toBlob(bl => res(new File([bl], name, { type: 'image/png' }))); });
@@ -101,6 +104,9 @@ for (const [file, lang, variant] of PAGES) {
       const real = createImageBitmap; createImageBitmap = (f, o) => new Promise(res => setTimeout(() => res(real(f, o)), 400));      // the big one decodes slowly
       load(await mk(3000, 2000)); await new Promise(r => setTimeout(r, 50)); load(await mk(500, 300)); await new Promise(r => setTimeout(r, 900)); createImageBitmap = real; return img.width; });
     ok(race === 500, `${tag}: a slow older load does not overwrite a newer one (final picture ${race}px wide)`);
+    const race2 = await fp.evaluate(async () => { const mk = (w, h) => new Promise(res => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.toBlob(bl => res(new File([bl], w + '.png', { type: 'image/png' }))); });
+      const a = await mk(900, 700), b2 = await mk(300, 200); load(a); load(b2); await new Promise(r => setTimeout(r, 700)); return img.width; });
+    ok(race2 === 300, `${tag}: two quick small loads end on the newer one (${race2}px wide)`);
     ok(ferrs.length === 0, `${tag}: upload flow has no page errors ${ferrs.join(';')}`);
     await fc.close(); }
   // smooth dials: while things change the picture is computed small and scaled up, then one full frame 330 ms after the last change

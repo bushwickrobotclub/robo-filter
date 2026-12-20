@@ -1,6 +1,11 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.10] - 2026-12-20
+- Fix (rebbe, must): a JS-style `//` comment in the stylesheet made the browser drop the whole `#empty` rule, so the empty state lost its dashed, centered box. Now a real CSS comment; tests assert the box is styled and that no `//` comment appears in any stylesheet.
+- A stale upload can no longer overwrite a newer one in the small-image path either (the generation check is also at the top of `onload`; a stale `onerror` no longer overwrites the status line); a test covers two quick small loads.
+- Spanish brightness hint reworded ("no cambian").
+
 ## [0.9.9] - 2026-12-20
 - Brightness dial (Esti: "let's add a brightness dial"), beside Intensity: -100 to +100, 0 = unchanged. A gamma curve on the picture before the filter, so blacks and whites stay put and the midtones move; it also applies at Intensity 0 (it adjusts the picture, not the effect). Presets leave it alone; scramble nudges it only within -30..30; reset, templates and "copy settings" include it. The CLI has `--brightness -100..100` and matches the app (mean difference under 1/255, tested at +45, -60 with the mirror, and +80 at Intensity 0).
 - From the 0.9.8 rebbe: a slower older upload can no longer overwrite a newer one (load generation counter); the replaced picture's canvas is zeroed; `imageOrientation: 'from-image'` is explicit in the reduced-size decode; the "or drop one anywhere" line is hidden on touch screens.
