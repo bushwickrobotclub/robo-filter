@@ -10,3 +10,6 @@ A small, local, Instagram-free way to get the Bushwick Robot Club's "moiré" loo
 - `./check.sh` (fast: version sync) runs in the pre-commit hook; `./check.sh --full` adds the Swift build, encoder round trips and a CLI-vs-app pixel parity test (`test/parity.mjs`, dev-only, needs playwright-core and a Chrome). The parity test builds the CLI command from the app's own "copy settings", so the two cannot drift.
 - Changing `docs/index.html` or `src/*.swift` requires a CHANGELOG entry in the same commit (pre-commit hook; enable with `git config core.hooksPath .githooks`).
 - Semver: `VERSION`, `CHANGELOG.md`, tags `vX.Y.Z`. Release: write the CHANGELOG entry, then `./release.sh X.Y.Z` (bump, full checks, commit, tag; you push).
+
+## License
+GNU AGPL-3.0-or-later (see [LICENSE](LICENSE)): a commons that stays a commons, including when it's run as a hosted service.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Bushwick Robot Club contributors. See LICENSE.
 // robo-filter: local line-screen / halftone / interference ("moiré") filter.
 // No dependencies: Swift + ImageIO/CoreGraphics only. Build: ./build.sh
 import Foundation

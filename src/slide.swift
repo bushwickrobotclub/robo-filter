@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Bushwick Robot Club contributors. See LICENSE.
 // slide: render a plain dark text slide (clean input for moire). Usage: slide "Line one|Line two" out.png [size] [align left|center]
 import Foundation
 import CoreGraphics

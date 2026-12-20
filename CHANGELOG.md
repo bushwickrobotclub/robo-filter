@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.8.1] - 2026-12-20
+- Licensed under AGPL-3.0-or-later (LICENSE, SPDX headers, README).
+
 ## [0.8.0] - 2026-12-20
 - CLI caught up with the app: dry/wet `--intensity`, the infinite mirror (`--recursion N|inf`, `--mirror-scale/-angle/-curve/-curve-dir/-fade/-frame`), `logo-max` preset, soft focus on by default like the app.
 - "Copy settings" now copies a complete `bin/moire` command (intensity and mirror included).
