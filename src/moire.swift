@@ -20,15 +20,36 @@ struct Params {
     var warpFreq = 0.01
     var blend = 0.0         // mix original back in (0..1)
     var maxWidth = 1600
+    var mode = "crt"        // crt (RGB stripes + row wobble + fringe; matches the IG posts) | screen (halftone line screens)
+    // crt-mode knobs (px measured at 1179px width, scaled with image)
+    var stripe = 5.75       // RGB stripe triplet period
+    var stripeAngle = 0.0   // degrees off vertical-lines
+    var stripeAmt = 0.3    // stripe strength 0..1
+    var stripeSharp = 1.0   // >1 = narrower bright stripes per channel
+    var beatPeriod = 11.5   // 2nd faint grating -> slow beat (moiré). 0 = off
+    var beatAmt = 0.14
+    var beatAngle = 3.0
+    var split = 3.0         // red/cyan fringe: R shifts left, B right (px)
+    var wobble = 0.6        // per-row horizontal wave amplitude (px)
+    var wobbleLen = 30.0    // wave length in rows
+    var stripeWave = 4.0    // px: stripes (not the picture) ripple with rows
+    var tear = 0.0          // occasional rows displaced further (VHS tear), px
+    var grain = 0.03
+    var seed = 7.0
+    var blur = 0            // soft focus passes (3x3 box) before the effect
 }
 
 let presets: [String: (inout Params) -> Void] = [
-    "fine-lines":  { $0.period = 3.5; $0.period2 = 3.7; $0.angle = 0; $0.angle2 = 4; $0.halftone = 0.6 },
-    "classic":     { $0.period = 6; $0.period2 = 6.4; $0.angle = 15; $0.angle2 = 20; $0.halftone = 0.8 },
-    "bold-beat":   { $0.period = 9; $0.period2 = 9.5; $0.angle = 0; $0.angle2 = 7; $0.halftone = 0.5; $0.contrast = 1.2 },
-    "rgb-screens": { $0.color = "rgb"; $0.period = 5; $0.period2 = 5; $0.angle = 15; $0.angle2 = 75; $0.halftone = 0.9 },
-    "wavy":        { $0.warp = 6; $0.warpFreq = 0.012; $0.period = 6; $0.period2 = 6.3; $0.angle = 10; $0.angle2 = 14 },
-    "duotone":     { $0.color = "duotone"; $0.ink = [0.15, 0.1, 0.45]; $0.paper = [0.98, 0.93, 0.85] },
+    "fine-lines":  { $0.mode = "screen"; $0.period = 3.5; $0.period2 = 3.7; $0.angle = 0; $0.angle2 = 4; $0.halftone = 0.6 },
+    "classic":     { $0.mode = "screen"; $0.period = 6; $0.period2 = 6.4; $0.angle = 15; $0.angle2 = 20; $0.halftone = 0.8 },
+    "bold-beat":   { $0.mode = "screen"; $0.period = 9; $0.period2 = 9.5; $0.angle = 0; $0.angle2 = 7; $0.halftone = 0.5; $0.contrast = 1.2 },
+    "rgb-screens": { $0.mode = "screen"; $0.color = "rgb"; $0.period = 5; $0.period2 = 5; $0.angle = 15; $0.angle2 = 75; $0.halftone = 0.9 },
+    "wavy":        { $0.mode = "screen"; $0.warp = 6; $0.warpFreq = 0.012; $0.period = 6; $0.period2 = 6.3; $0.angle = 10; $0.angle2 = 14 },
+    "ig-moire":    { $0.mode = "crt"; $0.blur = 1 },
+    "ig-strong":   { $0.mode = "crt"; $0.stripeAmt = 0.75; $0.wobble = 2; $0.stripeWave = 6; $0.tear = 5; $0.split = 3 },
+    "ig-subtle":   { $0.mode = "crt"; $0.stripeAmt = 0.35; $0.wobble = 0.8; $0.beatAmt = 0.1; $0.split = 1.2 },
+    "ig-diag":     { $0.mode = "crt"; $0.stripeAngle = 25; $0.beatAngle = 29; $0.beatAmt = 0.3 },
+    "duotone":     { $0.mode = "screen"; $0.color = "duotone"; $0.ink = [0.15, 0.1, 0.45]; $0.paper = [0.98, 0.93, 0.85] },
 ]
 
 func load(_ path: String) -> (w: Int, h: Int, px: [UInt8])? {
@@ -77,7 +98,61 @@ func save(_ w: Int, _ h: Int, _ px: [UInt8], _ path: String) {
     return min(max((width - d) / edge + 0.5, 0), 1)
 }
 
+@inline(__always) func hash(_ n: Double) -> Double { let v = sin(n * 12.9898) * 43758.5453; return v - floor(v) }
+
+func boxBlur(_ im: (w: Int, h: Int, px: [UInt8])) -> (w: Int, h: Int, px: [UInt8]) {
+    var o = im.px
+    for y in 0..<im.h { for x in 0..<im.w { for k in 0..<3 {
+        var s = 0, n = 0
+        for dy in -1...1 { for dx in -1...1 { let xx = x + dx, yy = y + dy
+            if xx >= 0 && xx < im.w && yy >= 0 && yy < im.h { s += Int(im.px[(yy * im.w + xx) * 4 + k]); n += 1 } } }
+        o[(y * im.w + x) * 4 + k] = UInt8(s / n)
+    } } }
+    return (im.w, im.h, o)
+}
+
+func processCRT(_ src: (w: Int, h: Int, px: [UInt8]), _ p: Params) -> [UInt8] {
+    var im = src
+    for _ in 0..<p.blur { im = boxBlur(im) }
+    var out = [UInt8](repeating: 255, count: im.w * im.h * 4)
+    let sc = Double(im.w) / 1179
+    func sample(_ x: Double, _ y: Int, _ k: Int) -> Double {
+        let xc = min(max(x, 0), Double(im.w - 1)); let x0 = Int(xc); let x1 = min(x0 + 1, im.w - 1); let f = xc - Double(x0)
+        let a = Double(im.px[(y * im.w + x0) * 4 + k]), b = Double(im.px[(y * im.w + x1) * 4 + k])
+        return (a * (1 - f) + b * f) / 255
+    }
+    let ca = cos(p.stripeAngle * .pi / 180), sa = sin(p.stripeAngle * .pi / 180)
+    let cb = cos(p.beatAngle * .pi / 180), sb = sin(p.beatAngle * .pi / 180)
+    for y in 0..<im.h {
+        let fy = Double(y)
+        var shift = p.wobble * sc * (sin(2 * .pi * fy / (p.wobbleLen * sc) + p.seed) + 0.5 * sin(2 * .pi * fy / (p.wobbleLen * sc * 0.37) + 2 * p.seed))
+        if p.tear > 0 && hash(Double(y / 3) + p.seed) > 0.97 { shift += (hash(Double(y) + 1) - 0.5) * 2 * p.tear * sc }
+        for x in 0..<im.w {
+            let fx = Double(x)
+            let u = fx * ca + fy * sa + p.stripeWave * sc * pow(0.5 + 0.5 * sin(fx / (330 * sc) - fy / (700 * sc) + p.seed), 2) * (sin(fy / (3.1 * sc) + p.seed + fx / (500 * sc)) + 0.7 * sin(fy / (7.3 * sc)))            // slightly wavy stripes
+            let ub = fx * cb + fy * sb
+            let i = (y * im.w + x) * 4
+            for k in 0..<3 {
+                let sx = fx + shift + (1 - Double(k)) * p.split * sc            // R (k0) +split, B (k2) -split
+                var v = sample(sx, y, k)
+                let ph = u / (p.stripe * sc) - Double(k) / 3
+                let pulse = pow(0.5 + 0.5 * cos(2 * .pi * ph), p.stripeSharp)
+                v *= (1 - p.stripeAmt) + p.stripeAmt * pulse * 1.6
+                if p.beatPeriod > 0 {
+                    let pb = ub / (p.beatPeriod * sc) - Double(k) / 3
+                    v *= (1 - p.beatAmt) + p.beatAmt * (0.5 + 0.5 * cos(2 * .pi * pb)) * 1.6
+                }
+                v += (hash(fx * 7.1 + fy * 13.3 + Double(k)) - 0.5) * p.grain
+                out[i + k] = UInt8(min(max(v, 0), 1) * 255)
+            }
+            out[i + 3] = 255
+        }
+    }
+    return out
+}
+
 func process(_ im: (w: Int, h: Int, px: [UInt8]), _ p: Params) -> [UInt8] {
+    if p.mode == "crt" { return processCRT(im, p) }
     var out = [UInt8](repeating: 255, count: im.w * im.h * 4)
     let scale = Double(im.w) / 1000
     for y in 0..<im.h { for x in 0..<im.w {
@@ -122,7 +197,10 @@ func usage() -> Never {
     print("""
     moire <in.jpg|dir> <out.png|dir> [--preset NAME] [--period N] [--angle D] [--period2 N] [--angle2 D]
           [--halftone 0..1] [--duty 0..1] [--contrast N] [--color mono|duotone|rgb|keep] [--warp N]
-          [--blend 0..1] [--width PX]
+          [--blend 0..1] [--width PX] [--mode crt|screen]
+          crt: [--stripe PX] [--stripe-angle D] [--stripe-amt 0..1] [--sharp N] [--beat-period PX] [--beat-amt 0..1]
+               [--beat-angle D] [--split PX] [--wobble PX] [--wobble-len ROWS] [--tear PX] [--grain N] [--seed N]
+          (default mode is crt = the look of the club's IG posts; screen = halftone line screens)
     presets: \(presets.keys.sorted().joined(separator: ", "))
     batch: pass a directory as input and output.
     """); exit(1)
@@ -150,6 +228,22 @@ while i < args.count {
     case "--color": p.color = v
     case "--warp": p.warp = Double(v) ?? p.warp
     case "--blend": p.blend = Double(v) ?? p.blend
+    case "--mode": p.mode = v
+    case "--stripe": p.stripe = Double(v) ?? p.stripe
+    case "--stripe-angle": p.stripeAngle = Double(v) ?? p.stripeAngle
+    case "--stripe-amt": p.stripeAmt = Double(v) ?? p.stripeAmt
+    case "--sharp": p.stripeSharp = Double(v) ?? p.stripeSharp
+    case "--beat-period": p.beatPeriod = Double(v) ?? p.beatPeriod
+    case "--beat-amt": p.beatAmt = Double(v) ?? p.beatAmt
+    case "--beat-angle": p.beatAngle = Double(v) ?? p.beatAngle
+    case "--split": p.split = Double(v) ?? p.split
+    case "--wobble": p.wobble = Double(v) ?? p.wobble
+    case "--wobble-len": p.wobbleLen = Double(v) ?? p.wobbleLen
+    case "--stripe-wave": p.stripeWave = Double(v) ?? p.stripeWave
+    case "--tear": p.tear = Double(v) ?? p.tear
+    case "--grain": p.grain = Double(v) ?? p.grain
+    case "--blur": p.blur = Int(v) ?? p.blur
+    case "--seed": p.seed = Double(v) ?? p.seed
     case "--width": p.maxWidth = Int(v) ?? p.maxWidth
     default: usage()
     }
