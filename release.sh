@@ -9,6 +9,6 @@ echo "$V" > VERSION
 node scripts/build.mjs >/dev/null   # regenerates every page with the new version (title, header, source link)
 ./check.sh --full || { echo "release aborted: checks failed (the working tree has the version bump; git checkout . to undo)"; exit 1; }
 SKIP_CHANGELOG=1 git commit -qam "release $V"   # the version bump itself needs no CHANGELOG entry
-git tag "v$V"
+git tag -a "v$V" -m "robo-filter $V"   # annotated, so `git push --follow-tags` really pushes it
 echo "tagged v$V; push with: git push --follow-tags"
 if [ -x .release/post ]; then .release/post "$V"; fi
