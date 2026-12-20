@@ -180,6 +180,7 @@ const PRESETS = {
   'ig-strong': {stripeAmt:.75,wobble:2,stripeWave:6,tear:5,split:3},
   'logo (max)': {stripeAmt:.85,stripeSharp:1.6,stripeWave:10,beatAmt:.4,split:7,wobble:3,tear:8,blur:2,grain:.08},
 };
+const PRESET_LABELS = {'ig-moire': T.p_ig_moire, 'ig-subtle': T.p_ig_subtle, 'ig-strong': T.p_ig_strong, 'logo (max)': T.p_logo_max};
 const INT_DEFAULT = 75;
 const S = {intensity: INT_DEFAULT}; for (const k of [...K, ...M]) S[k[0]] = k[5];
 const $ = id => document.getElementById(id);
@@ -190,7 +191,8 @@ const knobs = $('knobs'), KN = {};
 function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
   const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role','slider');
   el.setAttribute('aria-label', label); el.setAttribute('aria-valuemin', mn); el.setAttribute('aria-valuemax', mx);
-  el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="tr"/><path class="ar"/><circle class="body" cx="30" cy="30" r="17"/><line class="ln" x1="30" y1="30" x2="30" y2="17"/></svg><div class="nm">${label}</div><span class="vl"></span>`;
+  el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="tr"/><path class="ar"/><circle class="body" cx="30" cy="30" r="17"/><line class="ln" x1="30" y1="30" x2="30" y2="17"/></svg><div class="nm"></div><span class="vl"></span>`;
+  el.querySelector('.nm').textContent = label;
   host.appendChild(el);
   const pt = (deg,r) => { const a = (deg-90)*Math.PI/180; return [30+r*Math.cos(a), 30+r*Math.sin(a)]; };
   const arc = (d0,d1) => { const [x0,y0] = pt(d0,25), [x1,y1] = pt(d1,25); return `M${x0} ${y0} A25 25 0 ${d1-d0>180?1:0} 1 ${x1} ${y1}`; };
@@ -202,8 +204,8 @@ function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
   const graduated = customOptions || (st >= 1 && n <= 20);          // graduated knobs get a dropdown, the rest a text box
   const options = customOptions || (graduated ? Array.from({length:n+1}, (_,i) => [String(mn+i*st), mn+i*st]) : null);
   const vl = el.querySelector('.vl'); let ed;
-  if (graduated){ vl.innerHTML = '<select aria-label="'+label+' '+T.value_word+'"></select>'; ed = vl.firstChild; for (const [t,v] of options){ const o = document.createElement('option'); o.textContent = t; o.value = v; ed.appendChild(o); } }
-  else { vl.innerHTML = '<input type="text" inputmode="decimal" aria-label="'+label+' '+T.value_word+'">'; ed = vl.firstChild; }
+  if (graduated){ ed = document.createElement('select'); ed.setAttribute('aria-label', label + ' ' + T.value_word); vl.appendChild(ed); for (const [t,v] of options){ const o = document.createElement('option'); o.textContent = t; o.value = v; ed.appendChild(o); } }
+  else { ed = document.createElement('input'); ed.type = 'text'; ed.inputMode = 'decimal'; ed.setAttribute('aria-label', label + ' ' + T.value_word); vl.appendChild(ed); }
   const k = { update(){ const v = S[key], f = (v-mn)/(mx-mn), deg = -135+270*Math.min(Math.max(f,0),1);
       el.querySelector('.ar').setAttribute('d', f > .005 ? arc(-135,deg) : '');
       el.querySelector('.ln').setAttribute('transform', `rotate(${deg} 30 30)`);
@@ -242,8 +244,9 @@ makeKnob($('bigknob'), 'intensity', T.d_intensity, 0, 100, 1, INT_DEFAULT, () =>
 const SLIDERS = new Set(['stripe','beatPeriod','stripeSharp','seed']);
 function makeSlider(key, label, mn, mx, st, dflt){
   const l = document.createElement('label'); const dec = st < 1 ? 2 : 0;
-  l.innerHTML = `${label} <span></span><input type="range" min="${mn}" max="${mx}" step="${st}">`;
-  const inp = l.querySelector('input'), val = l.querySelector('span');
+  l.append(label + ' ');
+  const val = document.createElement('span'), inp = document.createElement('input'); inp.type = 'range'; inp.min = mn; inp.max = mx; inp.step = st;
+  l.append(val, inp);
   inp.addEventListener('input', () => { S[key] = +inp.value; KN[key].update(); markCustom(); schedule(); });
   inp.addEventListener('dblclick', () => { S[key] = dflt; KN[key].update(); schedule(); });
   KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
@@ -276,7 +279,7 @@ function fillPresets(selected){
   const sel = $('preset'); sel.innerHTML = '';
   const add = (parent, label, value) => { const o = document.createElement('option'); o.textContent = label; o.value = value; parent.appendChild(o); };
   add(sel, T.custom, 'custom');
-  const g1 = document.createElement('optgroup'); g1.label = T.presets; for (const n of Object.keys(PRESETS)) add(g1, n, 'p:'+n); sel.appendChild(g1);
+  const g1 = document.createElement('optgroup'); g1.label = T.presets; for (const n of Object.keys(PRESETS)) add(g1, PRESET_LABELS[n], 'p:'+n); sel.appendChild(g1);
   const t = loadT(), names = Object.keys(t);
   if (names.length){ const g2 = document.createElement('optgroup'); g2.label = T.my_templates; for (const n of names) add(g2, n, 't:'+n); sel.appendChild(g2); }
   sel.value = selected || 'p:ig-moire';
@@ -310,7 +313,7 @@ $('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (cons
 // Show original / show filtered: a toggle button (keyboard, mouse and touch all just click it).
 $('hold').addEventListener('click', () => {
   hold = !hold; const b = $('hold');
-  b.setAttribute('aria-pressed', String(hold)); b.textContent = hold ? T.show_filt : T.show_orig;
+  b.setAttribute('aria-pressed', String(hold));   // the label stays fixed; aria-pressed (and the pressed style) carry the state
   $('cap').firstElementChild.textContent = hold ? T.cap_orig : T.cap_pic; schedule();
 });
 // The dials as CLI flags for bin/moire. test/parity.mjs renders the cases listed there both ways and fails on a pixel mismatch.
@@ -455,7 +458,7 @@ function renderOverlay(){
   const W = c.width = Math.ceil(innerWidth/2), H = c.height = Math.ceil(innerHeight/2);   // half-res, stretched: cheaper, softer like the posts
   const ctx = c.getContext('2d'), im = ctx.createImageData(W,H), o = im.data, p = S, sc = .5, TAU = Math.PI*2;
   const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180), cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
-  const fx = APP_FX*p.intensity/100, sAmt = p.stripeAmt*fx, bAmt = p.beatAmt*fx;
+  const fx = APP_FX*p.intensity/100, sAmt = Math.min(p.stripeAmt*fx, .2), bAmt = Math.min(p.beatAmt*fx, .1);   // capped: UI text must stay readable
   for (let y=0;y<H;y++) for (let x=0;x<W;x++){
     const wave = p.stripeWave*fx*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
     const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;

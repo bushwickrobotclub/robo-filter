@@ -46,9 +46,9 @@ await p.waitForTimeout(200); ok((await p.textContent('#info')).startsWith('saved
 await p.evaluate(() => { HTMLCanvasElement.prototype.toBlob = function (cb) { cb(null); }; });
 await p.click('#save'); await p.selectOption('#fmt', 'png'); await p.click('#sok'); await p.waitForTimeout(200);
 ok((await p.textContent('#info')).startsWith("couldn't save"), 'save error shown: ' + await p.textContent('#info'));
-// show original / show filtered is a toggle button (aria-pressed), works from the keyboard
+// show original is a toggle button: the label stays fixed, aria-pressed carries the state; works from the keyboard
 await p.focus('#hold'); await p.keyboard.press(' ');
-ok(await p.evaluate(() => hold) && (await p.getAttribute('#hold', 'aria-pressed')) === 'true' && (await p.textContent('#hold')) === 'show filtered', 'toggle original: on');
+ok(await p.evaluate(() => hold) && (await p.getAttribute('#hold', 'aria-pressed')) === 'true' && (await p.textContent('#hold')) === 'show original', 'toggle original: on (label unchanged)');
 await p.keyboard.press('Enter');
 ok(!(await p.evaluate(() => hold)) && (await p.getAttribute('#hold', 'aria-pressed')) === 'false' && (await p.textContent('#hold')) === 'show original', 'toggle original: off');
 // copy fallback includes --width

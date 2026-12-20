@@ -3,7 +3,6 @@
  "save_title": "Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)",
  "save": "GUARDAR",
  "show_orig": "ver original",
- "show_filt": "ver con filtro",
  "cap_orig": "mostrando el original",
  "copy": "copiar ajustes (opciones de la línea de comandos)",
  "appfx": "aplicar el filtro también a la app (75%)",
@@ -94,5 +93,9 @@
  "err_memory": "no hay memoria suficiente para ese formato a este tamaño (prueba con PNG)",
  "err_unknown": "error desconocido",
  "cant_open": "no se pudo abrir \"{name}\" como imagen",
- "not_image": "\"{name}\" no es una imagen"
+ "not_image": "\"{name}\" no es una imagen",
+ "p_ig_moire": "ig-moire",
+ "p_ig_subtle": "ig-sutil",
+ "p_ig_strong": "ig-fuerte",
+ "p_logo_max": "logo (máx.)"
 }

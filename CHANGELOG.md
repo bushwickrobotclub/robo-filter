@@ -1,6 +1,13 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.2] - 2026-12-20
+- Show original: the button label no longer changes with its state (a screen reader said "show filtered, pressed" while the original was showing). `aria-pressed` and the pressed style carry the state; the caption above the picture still says which one you are seeing. (rebbe pass 1, must)
+- Preset names are translated (`ig-sutil`, `ig-fuerte`, `logo (máx.)`); their `p:` keys stay identifiers.
+- Dial labels, aria-labels and slider labels are built with `textContent`/`setAttribute`, never parsed as HTML, so a translation containing a quote or `<` cannot break the markup.
+- The optional 75% filter over the app's own UI is capped (stripe 0.2, beat 0.1) so UI text stays readable even under the strongest presets. Correction to 0.9.0: the base colors were contrast-checked; the optional overlay lowers text contrast (it is off under `prefers-contrast: more` and has a checkbox).
+- Tests: placeholder check simplified; the Spanish pages are scanned for any English UI string (99 strings, text and attributes).
+
 ## [0.9.1] - 2026-12-20
 - Phone layout (robot 1's ship-check): under 760 px the app is one column (upload, picture, save, show original, intensity, dials, templates, the rest) with no horizontal overflow and no clipped text at 360 and 390 px. Before this the picture column was 28 px wide.
 - Nav: the apps menu now sits on the same line as home/manifesto (the app's details/summary rules were leaking into the club nav; they are scoped to the app now).

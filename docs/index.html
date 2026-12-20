@@ -145,7 +145,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <div class="row"><button id="sno">Cancel</button><button id="sok" class="primary">Save</button></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
-const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","use_title":"Use this image?","use_alt":"preview of the dropped image","use_note":"It replaces the picture you're working on. Your dial settings stay.","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","show_filt":"show filtered","cap_orig":"showing the original"};
+const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","use_title":"Use this image?","use_alt":"preview of the dropped image","use_note":"It replaces the picture you're working on. Your dial settings stay.","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","cap_orig":"showing the original","p_ig_moire":"ig-moire","p_ig_subtle":"ig-subtle","p_ig_strong":"ig-strong","p_logo_max":"logo (max)"};
 const fmt = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
 const K = [ // key, label, min, max, step, default (the IG look), [unused]
@@ -185,6 +185,7 @@ const PRESETS = {
   'ig-strong': {stripeAmt:.75,wobble:2,stripeWave:6,tear:5,split:3},
   'logo (max)': {stripeAmt:.85,stripeSharp:1.6,stripeWave:10,beatAmt:.4,split:7,wobble:3,tear:8,blur:2,grain:.08},
 };
+const PRESET_LABELS = {'ig-moire': T.p_ig_moire, 'ig-subtle': T.p_ig_subtle, 'ig-strong': T.p_ig_strong, 'logo (max)': T.p_logo_max};
 const INT_DEFAULT = 75;
 const S = {intensity: INT_DEFAULT}; for (const k of [...K, ...M]) S[k[0]] = k[5];
 const $ = id => document.getElementById(id);
@@ -195,7 +196,8 @@ const knobs = $('knobs'), KN = {};
 function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
   const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role','slider');
   el.setAttribute('aria-label', label); el.setAttribute('aria-valuemin', mn); el.setAttribute('aria-valuemax', mx);
-  el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="tr"/><path class="ar"/><circle class="body" cx="30" cy="30" r="17"/><line class="ln" x1="30" y1="30" x2="30" y2="17"/></svg><div class="nm">${label}</div><span class="vl"></span>`;
+  el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="tr"/><path class="ar"/><circle class="body" cx="30" cy="30" r="17"/><line class="ln" x1="30" y1="30" x2="30" y2="17"/></svg><div class="nm"></div><span class="vl"></span>`;
+  el.querySelector('.nm').textContent = label;
   host.appendChild(el);
   const pt = (deg,r) => { const a = (deg-90)*Math.PI/180; return [30+r*Math.cos(a), 30+r*Math.sin(a)]; };
   const arc = (d0,d1) => { const [x0,y0] = pt(d0,25), [x1,y1] = pt(d1,25); return `M${x0} ${y0} A25 25 0 ${d1-d0>180?1:0} 1 ${x1} ${y1}`; };
@@ -207,8 +209,8 @@ function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
   const graduated = customOptions || (st >= 1 && n <= 20);          // graduated knobs get a dropdown, the rest a text box
   const options = customOptions || (graduated ? Array.from({length:n+1}, (_,i) => [String(mn+i*st), mn+i*st]) : null);
   const vl = el.querySelector('.vl'); let ed;
-  if (graduated){ vl.innerHTML = '<select aria-label="'+label+' '+T.value_word+'"></select>'; ed = vl.firstChild; for (const [t,v] of options){ const o = document.createElement('option'); o.textContent = t; o.value = v; ed.appendChild(o); } }
-  else { vl.innerHTML = '<input type="text" inputmode="decimal" aria-label="'+label+' '+T.value_word+'">'; ed = vl.firstChild; }
+  if (graduated){ ed = document.createElement('select'); ed.setAttribute('aria-label', label + ' ' + T.value_word); vl.appendChild(ed); for (const [t,v] of options){ const o = document.createElement('option'); o.textContent = t; o.value = v; ed.appendChild(o); } }
+  else { ed = document.createElement('input'); ed.type = 'text'; ed.inputMode = 'decimal'; ed.setAttribute('aria-label', label + ' ' + T.value_word); vl.appendChild(ed); }
   const k = { update(){ const v = S[key], f = (v-mn)/(mx-mn), deg = -135+270*Math.min(Math.max(f,0),1);
       el.querySelector('.ar').setAttribute('d', f > .005 ? arc(-135,deg) : '');
       el.querySelector('.ln').setAttribute('transform', `rotate(${deg} 30 30)`);
@@ -247,8 +249,9 @@ makeKnob($('bigknob'), 'intensity', T.d_intensity, 0, 100, 1, INT_DEFAULT, () =>
 const SLIDERS = new Set(['stripe','beatPeriod','stripeSharp','seed']);
 function makeSlider(key, label, mn, mx, st, dflt){
   const l = document.createElement('label'); const dec = st < 1 ? 2 : 0;
-  l.innerHTML = `${label} <span></span><input type="range" min="${mn}" max="${mx}" step="${st}">`;
-  const inp = l.querySelector('input'), val = l.querySelector('span');
+  l.append(label + ' ');
+  const val = document.createElement('span'), inp = document.createElement('input'); inp.type = 'range'; inp.min = mn; inp.max = mx; inp.step = st;
+  l.append(val, inp);
   inp.addEventListener('input', () => { S[key] = +inp.value; KN[key].update(); markCustom(); schedule(); });
   inp.addEventListener('dblclick', () => { S[key] = dflt; KN[key].update(); schedule(); });
   KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
@@ -281,7 +284,7 @@ function fillPresets(selected){
   const sel = $('preset'); sel.innerHTML = '';
   const add = (parent, label, value) => { const o = document.createElement('option'); o.textContent = label; o.value = value; parent.appendChild(o); };
   add(sel, T.custom, 'custom');
-  const g1 = document.createElement('optgroup'); g1.label = T.presets; for (const n of Object.keys(PRESETS)) add(g1, n, 'p:'+n); sel.appendChild(g1);
+  const g1 = document.createElement('optgroup'); g1.label = T.presets; for (const n of Object.keys(PRESETS)) add(g1, PRESET_LABELS[n], 'p:'+n); sel.appendChild(g1);
   const t = loadT(), names = Object.keys(t);
   if (names.length){ const g2 = document.createElement('optgroup'); g2.label = T.my_templates; for (const n of names) add(g2, n, 't:'+n); sel.appendChild(g2); }
   sel.value = selected || 'p:ig-moire';
@@ -315,7 +318,7 @@ $('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (cons
 // Show original / show filtered: a toggle button (keyboard, mouse and touch all just click it).
 $('hold').addEventListener('click', () => {
   hold = !hold; const b = $('hold');
-  b.setAttribute('aria-pressed', String(hold)); b.textContent = hold ? T.show_filt : T.show_orig;
+  b.setAttribute('aria-pressed', String(hold));   // the label stays fixed; aria-pressed (and the pressed style) carry the state
   $('cap').firstElementChild.textContent = hold ? T.cap_orig : T.cap_pic; schedule();
 });
 // The dials as CLI flags for bin/moire. test/parity.mjs renders the cases listed there both ways and fails on a pixel mismatch.
@@ -460,7 +463,7 @@ function renderOverlay(){
   const W = c.width = Math.ceil(innerWidth/2), H = c.height = Math.ceil(innerHeight/2);   // half-res, stretched: cheaper, softer like the posts
   const ctx = c.getContext('2d'), im = ctx.createImageData(W,H), o = im.data, p = S, sc = .5, TAU = Math.PI*2;
   const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180), cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
-  const fx = APP_FX*p.intensity/100, sAmt = p.stripeAmt*fx, bAmt = p.beatAmt*fx;
+  const fx = APP_FX*p.intensity/100, sAmt = Math.min(p.stripeAmt*fx, .2), bAmt = Math.min(p.beatAmt*fx, .1);   // capped: UI text must stay readable
   for (let y=0;y<H;y++) for (let x=0;x<W;x++){
     const wave = p.stripeWave*fx*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
     const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;

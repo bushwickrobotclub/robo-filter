@@ -13,18 +13,17 @@ const PAGES = [['dist/en/filter/index.html', 'en', 'club'], ['dist/es/filter/ind
 const en = JSON.parse(readFileSync(join(root, 'src/i18n/en.json'), 'utf8')), es = JSON.parse(readFileSync(join(root, 'src/i18n/es.json'), 'utf8'));
 const version = readFileSync(join(root, 'VERSION'), 'utf8').trim();
 // strings that must differ between the languages (a copy-paste English string left in es.json would pass the key check)
-const SAME_OK = new Set(['save_ok_none', 'f_png', 'f_webp', 'f_qoi', 'f_ff', 'f_ppm', 'd_seed', 'd_blur_none']);
+const SAME_OK = new Set(['p_ig_moire', 'save_ok_none', 'f_png', 'f_webp', 'f_qoi', 'f_ff', 'f_ppm', 'd_seed', 'd_blur_none']);
 const same = Object.keys(en).filter(k => !k.startsWith('_') && en[k] === es[k] && !SAME_OK.has(k) && /[a-z]{4}/i.test(en[k]));
 ok(same.length === 0, 'es.json: every string is translated' + (same.length ? ' (still English: ' + same.join(', ') + ')' : ''));
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 for (const [file, lang, variant] of PAGES) {
   const html = readFileSync(join(root, file), 'utf8'), tag = `${variant} ${lang}`;
-  ok(!/\{\{|\}\}/.test(html.replace(/\$\{[^}]*\}/g, '')) || !/\{\{\w+\}\}/.test(html), `${tag}: no leftover {{placeholders}}`);
+  ok(!/\{\{\w+\}\}/.test(html), `${tag}: no leftover {{placeholders}}`);
   ok(html.includes(`<html lang="${lang}">`), `${tag}: <html lang="${lang}">`);
   ok(html.includes(`<title>robo-filter ${version}</title>`) && html.includes(`<small>${version}</small>`), `${tag}: version ${version} in title and header`);
   ok(html.includes('content="noindex"'), `${tag}: noindex`);
   ok(html.includes(`/tree/v${version}">`), `${tag}: footer source link points at the v${version} tag`);
-  if (lang === 'es') ok(!html.includes('>upload image<') && !html.includes('>Cancel<') && !html.includes('hold to see'), `${tag}: no English UI text`);
   if (variant === 'club') {
     const own = `https://bushwickrobot.club/${lang}/filter/`;
     ok(html.includes(`<link rel="canonical" href="${own}">`), `${tag}: canonical is its own URL`);
@@ -42,6 +41,12 @@ for (const [file, lang, variant] of PAGES) {
   const names = await p.evaluate(() => [...document.querySelectorAll('button,select,input:not([type=hidden]),summary')].filter(e => e.offsetParent !== null || e.closest('details'))
     .filter(e => !(e.getAttribute('aria-label') || e.textContent.trim() || e.getAttribute('title') || (e.labels && e.labels.length))).map(e => e.id || e.tagName));
   ok(names.length === 0, `${tag}: every visible control has an accessible name ${names.join(',')}`);
+  // no English UI text on the Spanish pages: every English string that differs from its Spanish one must be absent from the rendered text and attributes
+  if (lang === 'es') {
+    const seen = await p.evaluate(() => { const bits = [document.body.innerText]; for (const e of document.querySelectorAll('[title],[aria-label],[alt],option,optgroup')) bits.push(e.getAttribute('title') || '', e.getAttribute('aria-label') || '', e.getAttribute('alt') || '', e.getAttribute('label') || '', e.textContent); return bits.join('\n'); });
+    const leaked = Object.keys(en).filter(k => !k.startsWith('_') && en[k] !== es[k] && en[k].length >= 5 && !SAME_OK.has(k) && seen.includes(en[k]));
+    ok(leaked.length === 0, `${tag}: no English UI text (${Object.keys(en).length} strings scanned)` + (leaked.length ? ' leaked: ' + leaked.join(', ') : ''));
+  }
   // dialogs open and are in the page's language
   await p.evaluate(() => { img = {width: 10, height: 10, name: 'x.png'}; });
   await p.click('#save'); const dlg = (await p.textContent('#stitle')).trim();

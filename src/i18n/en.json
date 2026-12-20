@@ -93,6 +93,9 @@
  "not_image": "\"{name}\" isn't an image",
  "_note": "English source strings. Spanish: es.json (Claude draft, native review owed).",
  "show_orig": "show original",
- "show_filt": "show filtered",
- "cap_orig": "showing the original"
+ "cap_orig": "showing the original",
+ "p_ig_moire": "ig-moire",
+ "p_ig_subtle": "ig-subtle",
+ "p_ig_strong": "ig-strong",
+ "p_logo_max": "logo (max)"
 }
