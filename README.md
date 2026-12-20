@@ -1,4 +1,4 @@
-# brc-moire
+# robo-filter
 Local replica of the Bushwick Robot Club's Instagram "moiré" look. Swift only, no installs.
 - `./build.sh` → `bin/moire`, `bin/slide`
 - `bin/moire in.jpg out.png --preset ig-moire` (file or whole dir; presets: ig-moire, ig-subtle, ig-strong, ig-diag, + halftone `--mode screen` presets). `bin/moire` with no args lists every knob.
@@ -6,5 +6,6 @@ Local replica of the Bushwick Robot Club's Instagram "moiré" look. Swift only, 
 - `sheet.sh ig clean mine out.png [x y]` comparison sheet; `cmp.sh` quick crop compare.
 - `data/` (gitignored) holds the IG export media.
 
-## App
-`open docs/index.html` : drag an image in, Intensity slider (master, 40 = the IG look, 100 = as far as it goes) + per-knob sliders, hold-to-compare, save full-size PNG, copy settings as CLI flags. Same maths as the Swift CLI; runs offline in the browser.
+## App (the main thing)
+Live: https://bushwickrobotclub.github.io/robo-filter/ (or `open docs/index.html`; one offline file, nothing is uploaded).
+Drag an image in. Dials set the look; **Intensity** is a dry/wet mix between the original and the filtered picture. Presets, save-as-template (kept in your browser; export/import as JSON), hold to compare, save full-size PNG (⌘S), copy settings as CLI flags. Same maths as the Swift CLI.
