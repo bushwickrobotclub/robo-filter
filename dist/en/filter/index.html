@@ -106,6 +106,10 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #bigknob .nm{font-size:13px;color:var(--ink)}
 #bigknob .vl{font-size:15px}
 #hold{touch-action:manipulation}
+body:not(.has-img) .needs-img{display:none !important}
+body.has-img #empty{display:none}
+#empty{max-width:24rem;margin:2rem auto;padding:1.5rem;border:2px dashed var(--line);border-radius:6px;text-align:center;color:var(--muted)}
+#empty b{color:var(--ink);font-size:1.1rem}
 
 @media (max-width:760px){
   body{height:auto;min-height:100dvh}
@@ -127,23 +131,23 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 <div id="app">
 <div id="side">
  <h1>robo-filter <small>0.9.7</small></h1>
- <button id="save" title="Save the picture at full size (also ⌘S / Ctrl+S)"><span id="saveIcon">⤓</span><span id="saveLabel">SAVE</span></button>
- <button id="hold" aria-pressed="false">show original</button>
- <button id="copy">copy settings (CLI flags)</button>
- <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> filter the app too (75%)</label>
- <button id="reset">reset</button>
+ <button id="save" class="needs-img" title="Save the picture at full size (also ⌘S / Ctrl+S)"><span id="saveIcon">⤓</span><span id="saveLabel">SAVE</span></button>
+ <button id="hold" class="needs-img" aria-pressed="false">show original</button>
+ <button id="copy" class="needs-img">copy settings (CLI flags)</button>
+ <label class="needs-img" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> filter the app too (75%)</label>
+ <button id="reset" class="needs-img">reset</button>
  <small id="info" role="status" aria-live="polite"></small>
 </div>
-<div id="main"><div id="stage"><div id="cap"><b>picture: 100% of the filter</b> <span>· the rest of the app wears 75%</span></div><canvas id="c"></canvas></div></div>
+<div id="main"><div id="empty"><p><b>upload an image to start</b></p><p>or drop one anywhere on the page</p></div><div id="stage" class="needs-img"><div id="cap"><b>picture: 100% of the filter</b> <span>· the rest of the app wears 75%</span></div><canvas id="c"></canvas></div></div>
 <div id="right">
  <button id="upload" class="bigbtn">⇪ upload image</button>
- <select id="preset" aria-label="preset or template"></select>
- <div id="rowT" style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" aria-label="Delete the selected template" style="width:44px">✕</button></div>
- <div id="rowE" style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
- <div id="bigknob" title="Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached."></div>
- <div id="rowS" style="display:flex;gap:6px"><button id="scramble" title="Randomize every dial and slider except Intensity. Shift-click = gentle nudge.">🎲 scramble dials</button><button id="unscramble" title="Undo the last scramble" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>↶ undo</button></div>
- <details><summary>infinite mirror <small>(recursion 0 to ∞, logarithmic)</small></summary><div id="mknobs" class="kgrid"></div></details>
- <details><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
+ <select id="preset" class="needs-img" aria-label="preset or template"></select>
+ <div id="rowT" class="needs-img" style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" aria-label="Delete the selected template" style="width:44px">✕</button></div>
+ <div id="rowE" class="needs-img" style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
+ <div id="bigknob" class="needs-img" title="Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached."></div>
+ <div id="rowS" class="needs-img" style="display:flex;gap:6px"><button id="scramble" title="Randomize every dial and slider except Intensity. Shift-click = gentle nudge.">🎲 scramble dials</button><button id="unscramble" title="Undo the last scramble" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>↶ undo</button></div>
+ <details class="needs-img"><summary>infinite mirror <small>(recursion 0 to ∞, logarithmic)</small></summary><div id="mknobs" class="kgrid"></div></details>
+ <details class="needs-img"><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
 <div style="flex:1"></div>
  <input type="file" id="file" accept="image/*" hidden>
 </div>
@@ -165,7 +169,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   <option value="ff">farbfeld · suckless, 16-bit RGBA</option>
   <option value="ppm">PPM · netpbm, readable by hand</option>
  </select></label>
- <small id="sinfo"></small>
+ <small id="sinfo" aria-live="polite"></small>
  <small id="shint" hidden></small>
  <div class="row"><button id="sno">Cancel</button><button id="sok" class="primary">Save</button></div></div></div>
 <div id="rmodal" hidden role="dialog" aria-modal="true" aria-labelledby="rtitle">
@@ -173,7 +177,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <div class="row"><button id="rclose">Close</button><button id="rshare" class="primary" hidden>Share</button><a id="rdl">download</a></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
-const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","use_title":"Use this image?","use_alt":"preview of the dropped image","use_note":"It replaces the picture you're working on. Your dial settings stay.","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","cap_orig":"showing the original","p_ig_moire":"ig-moire","p_ig_subtle":"ig-subtle","p_ig_strong":"ig-strong","p_logo_max":"logo (max)","f_jpeg":"JPEG · small, works everywhere","photos_hint_ios":"On iPhone, Save opens the share sheet: choose Save Image to put the picture in Photos.","photos_hint_android":"On Android, Save puts the picture in your Downloads folder, and it shows up in Gallery or Photos.","inapp_hint":"You are in an in-app browser (like Instagram's), which can't name or keep downloads. Open this page in Safari or Chrome for the best result.","shared":"sent to the share sheet","result_title":"Save to Photos","hold_to_save":"Touch and hold the picture, then choose Save to Photos (iPhone) or Download image (Android).","close":"Close","download":"download","hold_info":"touch and hold the picture to save it","preparing":"preparing…","share":"Share"};
+const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","use_title":"Use this image?","use_alt":"preview of the dropped image","use_note":"It replaces the picture you're working on. Your dial settings stay.","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","cap_orig":"showing the original","p_ig_moire":"ig-moire","p_ig_subtle":"ig-subtle","p_ig_strong":"ig-strong","p_logo_max":"logo (max)","f_jpeg":"JPEG · small, works everywhere","photos_hint_ios":"On iPhone or iPad, Save opens the share sheet: choose Save Image to put the picture in Photos.","photos_hint_android":"On Android, Save puts the picture in your Downloads folder. Gallery shows it there; in Google Photos look under Library › Download.","inapp_hint":"You are in an in-app browser (like Instagram's), which can't name or keep downloads. Open this page in Safari or Chrome for the best result.","shared":"sent to the share sheet","result_title":"Save to Photos","hold_to_save":"Touch and hold the picture, then choose Save to Photos (iPhone) or Download image (Android).","close":"Close","download":"download","hold_info":"touch and hold the picture to save it","preparing":"preparing…","share":"Share","resized":"resized to {w}×{h} for speed (original {ow}×{oh}); saves are at this size","empty_hint":"upload an image to start","empty_hint2":"or drop one anywhere on the page"};
 const fmt = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
 const K = [ // key, label, min, max, step, default (the IG look), [unused]
@@ -459,12 +463,14 @@ async function encodeSave(f){        // -> {blob, ext, note}
   if (f === 'jpeg'){ const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }   // JPEG has no alpha: transparent parts turn white, not black
   if (f === 'png' || f === 'webp' || f === 'jpeg'){
     const b = await new Promise(r => c.toBlob(r, MIME[f], 0.95));
+    c.width = c.height = 0;                                  // iOS keeps canvas memory until GC: hand it back now
     if (!b) throw new Error(T.err_encode);
     if (b.type !== MIME[f]) return {blob: b, ext: '.png', note: note + (f === 'webp' ? T.webp_png : '')};   // this browser can't write it: it gave a PNG
     return {blob: b, ext: FMT[f], note};
   }
   const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data, w = c.width, h = c.height;
   const bytes = f === 'qoi' ? encQOI(d,w,h) : f === 'ff' ? encFF(d,w,h) : encPPM(d,w,h);
+  c.width = c.height = 0;
   return {blob: new Blob([bytes], {type: MIME[f]}), ext: FMT[f], note};
 }
 function prepare(){ const f = curFmt(); if (prepared && preparedFmt === f) return; preparedFmt = f; prepared = encodeSave(f).catch(e => ({error: e})); }
@@ -523,9 +529,24 @@ function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySe
 $('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
 
+const WORK_MAX = 2400;   // long side of the working picture; a 12 MP phone photo is never kept (or redrawn) at full size
+function setHasImg(){ document.body.classList.add('has-img'); }
 function load(file){
   const im = new Image(), u = URL.createObjectURL(file);
-  im.onload = () => { if (img && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); };
+  im.onload = async () => {
+    const w = im.naturalWidth, h = im.naturalHeight, big = Math.max(w, h);
+    if (img && img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+    let work = im, note = '';
+    if (big > WORK_MAX){
+      const k = WORK_MAX / big, W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+      let bmp = null; try { bmp = await createImageBitmap(file, {resizeWidth: W, resizeHeight: H, resizeQuality: 'high'}); } catch { bmp = null; }   // decodes small straight away where supported
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp || im, 0, 0, W, H);
+      if (bmp && bmp.close) bmp.close(); URL.revokeObjectURL(u); im.onload = im.onerror = null; im.src = '';   // (clearing src fires onerror: detach first)
+      work = c; note = fmt(T.resized, {w: W, h: H, ow: w, oh: h});
+    }
+    work.name = file.name; img = work; setHasImg();
+    $('info').textContent = note || `${w}×${h}`; schedule();
+  };
   im.onerror = () => { URL.revokeObjectURL(u); $('info').textContent = fmt(T.cant_open, {name: file.name}); };
   im.src = u;
 }
@@ -642,6 +663,7 @@ function mirror(ctx, canvas, W, H, quick){
     c.restore(); [a, b] = [b, a];
   }
   ctx.clearRect(0,0,W,H); ctx.drawImage(a,0,0);
+  base.width = base.height = a.width = a.height = b.width = b.height = 0;   // the recursion's scratch canvases
 }
 function render(canvas, W, quick){
   if (!img) return;

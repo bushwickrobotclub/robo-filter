@@ -84,6 +84,10 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #bigknob .nm{font-size:13px;color:var(--ink)}
 #bigknob .vl{font-size:15px}
 #hold{touch-action:manipulation}
+body:not(.has-img) .needs-img{display:none !important}
+body.has-img #empty{display:none}
+#empty{max-width:24rem;margin:2rem auto;padding:1.5rem;border:2px dashed var(--line);border-radius:6px;text-align:center;color:var(--muted)}
+#empty b{color:var(--ink);font-size:1.1rem}
 
 @media (max-width:760px){
   body{height:auto;min-height:100dvh}
@@ -105,23 +109,23 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 <div id="app">
 <div id="side">
  <h1>robo-filter <small>0.9.7</small></h1>
- <button id="save" title="Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)"><span id="saveIcon">⤓</span><span id="saveLabel">GUARDAR</span></button>
- <button id="hold" aria-pressed="false">ver original</button>
- <button id="copy">copiar ajustes (opciones de la línea de comandos)</button>
- <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> aplicar el filtro también a la app (75%)</label>
- <button id="reset">restablecer</button>
+ <button id="save" class="needs-img" title="Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)"><span id="saveIcon">⤓</span><span id="saveLabel">GUARDAR</span></button>
+ <button id="hold" class="needs-img" aria-pressed="false">ver original</button>
+ <button id="copy" class="needs-img">copiar ajustes (opciones de la línea de comandos)</button>
+ <label class="needs-img" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> aplicar el filtro también a la app (75%)</label>
+ <button id="reset" class="needs-img">restablecer</button>
  <small id="info" role="status" aria-live="polite"></small>
 </div>
-<div id="main"><div id="stage"><div id="cap"><b>imagen: 100% del filtro</b> <span>· el resto de la app lleva 75%</span></div><canvas id="c"></canvas></div></div>
+<div id="main"><div id="empty"><p><b>sube una imagen para empezar</b></p><p>o suelta una en cualquier parte de la página</p></div><div id="stage" class="needs-img"><div id="cap"><b>imagen: 100% del filtro</b> <span>· el resto de la app lleva 75%</span></div><canvas id="c"></canvas></div></div>
 <div id="right">
  <button id="upload" class="bigbtn">⇪ subir imagen</button>
- <select id="preset" aria-label="ajuste preestablecido o plantilla"></select>
- <div id="rowT" style="display:flex;gap:6px"><button id="tsave" title="Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)">guardar como plantilla</button><button id="tdel" title="Borrar la plantilla elegida" aria-label="Borrar la plantilla elegida" style="width:44px">✕</button></div>
- <div id="rowE" style="display:flex;gap:6px"><button id="texp" style="font-size:11px">exportar plantillas</button><button id="timp" style="font-size:11px">importar plantillas</button><input type="file" id="tfile" accept=".json" hidden></div>
- <div id="bigknob" title="Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar."></div>
- <div id="rowS" style="display:flex;gap:6px"><button id="scramble" title="Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.">🎲 mezclar diales</button><button id="unscramble" title="Deshacer la última mezcla" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>↶ deshacer</button></div>
- <details><summary>espejo infinito <small>(recursión de 0 a ∞, logarítmica)</small></summary><div id="mknobs" class="kgrid"></div></details>
- <details><summary>diales finos <small>(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
+ <select id="preset" class="needs-img" aria-label="ajuste preestablecido o plantilla"></select>
+ <div id="rowT" class="needs-img" style="display:flex;gap:6px"><button id="tsave" title="Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)">guardar como plantilla</button><button id="tdel" title="Borrar la plantilla elegida" aria-label="Borrar la plantilla elegida" style="width:44px">✕</button></div>
+ <div id="rowE" class="needs-img" style="display:flex;gap:6px"><button id="texp" style="font-size:11px">exportar plantillas</button><button id="timp" style="font-size:11px">importar plantillas</button><input type="file" id="tfile" accept=".json" hidden></div>
+ <div id="bigknob" class="needs-img" title="Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar."></div>
+ <div id="rowS" class="needs-img" style="display:flex;gap:6px"><button id="scramble" title="Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.">🎲 mezclar diales</button><button id="unscramble" title="Deshacer la última mezcla" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>↶ deshacer</button></div>
+ <details class="needs-img"><summary>espejo infinito <small>(recursión de 0 a ∞, logarítmica)</small></summary><div id="mknobs" class="kgrid"></div></details>
+ <details class="needs-img"><summary>diales finos <small>(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
 <div style="flex:1"></div>
  <input type="file" id="file" accept="image/*" hidden>
 </div>
@@ -143,7 +147,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   <option value="ff">farbfeld · estilo suckless, RGBA de 16 bits</option>
   <option value="ppm">PPM · netpbm, se lee a mano</option>
  </select></label>
- <small id="sinfo"></small>
+ <small id="sinfo" aria-live="polite"></small>
  <small id="shint" hidden></small>
  <div class="row"><button id="sno">Cancelar</button><button id="sok" class="primary">Guardar</button></div></div></div>
 <div id="rmodal" hidden role="dialog" aria-modal="true" aria-labelledby="rtitle">
@@ -151,7 +155,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <div class="row"><button id="rclose">Cerrar</button><button id="rshare" class="primary" hidden>Compartir</button><a id="rdl">descargar</a></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
-const T = {"save_title":"Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)","save":"GUARDAR","show_orig":"ver original","cap_orig":"mostrando el original","copy":"copiar ajustes (opciones de la línea de comandos)","appfx":"aplicar el filtro también a la app (75%)","reset":"restablecer","cap_pic":"imagen: 100% del filtro","cap_rest":"· el resto de la app lleva 75%","upload":"⇪ subir imagen","tsave_title":"Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)","tsave":"guardar como plantilla","tdel_title":"Borrar la plantilla elegida","texp":"exportar plantillas","timp":"importar plantillas","preset_aria":"ajuste preestablecido o plantilla","bigknob_title":"Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar.","scramble_title":"Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.","scramble":"🎲 mezclar diales","unscramble_title":"Deshacer la última mezcla","unscramble":"↶ deshacer","mirror_sum":"espejo infinito","mirror_note":"(recursión de 0 a ∞, logarítmica)","fine_sum":"diales finos","fine_note":"(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)","drag_hint":"suelta para cargar una imagen","use_title":"¿Usar esta imagen?","use_alt":"vista previa de la imagen soltada","use_note":"Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.","cancel":"Cancelar","use_ok":"Usar esta imagen","save_dlg":"Guardar imagen","file_name":"Nombre del archivo","format":"Formato","format_aria":"formato de archivo","f_png":"PNG · sin pérdida, aburrido, perfecto","f_webp":"WebP · abierto, pequeño","f_qoi":"QOI · \"bastante bien\", sin pérdida, código diminuto","f_ff":"farbfeld · estilo suckless, RGBA de 16 bits","f_ppm":"PPM · netpbm, se lee a mano","save_ok":"Guardar","d_stripeAmt":"fuerza de las rayas","d_stripe":"tamaño de las rayas (período px)","d_stripeAngle":"ángulo de las rayas °","d_stripeSharp":"nitidez de las rayas","d_stripeWave":"ondulación de las rayas px","d_beatAmt":"batido (2.ª rejilla)","d_beatPeriod":"tamaño del batido (período px)","d_beatAngle":"ángulo del batido °","d_split":"borde rojo/cian px","d_wobble":"temblor de la imagen px","d_tear":"rasgado VHS px","d_blur":"enfoque suave","d_grain":"grano","d_seed":"semilla","d_mDepth":"recursión  0…∞","d_mScale":"escala por nivel","d_mAngle":"ángulo por nivel °","d_mCurve":"curva (deriva)","d_mCurveDir":"dirección de la curva °","d_mFade":"desvanecer por nivel","d_mFrame":"marco del espejo","d_intensity":"Intensidad (seco/húmedo)","off":"apagado","value_word":"valor","no_store":"no se pudo guardar: este navegador bloquea el almacenamiento o está lleno (¿modo privado?). Exporta las plantillas para conservarlas.","custom":"(a medida)","presets":"ajustes preestablecidos","my_templates":"mis plantillas","name_prompt":"Ponle nombre a esta plantilla:","saved_t":"plantilla \"{name}\" guardada","pick_to_delete":"elige una de tus plantillas para borrarla","del_confirm":"¿Borrar la plantilla \"{n}\"?","no_templates":"no hay plantillas en ese archivo","imported":"{n} plantilla(s) importada(s)","skipped":", se omitieron {skipped} que no eran plantillas de robo-filter","bad_file":"no se pudo leer ese archivo (no es un JSON de plantillas de robo-filter)","copied":"comando copiado","copy_prompt":"Copia este comando:","need_image":"primero sube o suelta una imagen","dl_hint":"Tu navegador guarda en su carpeta de Descargas. Para elegir la carpeta cada vez: Firefox → Ajustes → General → Descargas → \"Preguntar siempre dónde guardar los archivos\".","full_size":"{w}×{h}, tamaño completo","saved_to":"guardado en {name}","saved_dl":"{name} guardado en tu carpeta de Descargas ({kb} KB)","saving":"guardando…","err_canvas":"el navegador no pudo crear un lienzo tan grande","scaled":" · reducido a {w}×{h}, el límite de tamaño de este navegador","err_encode":"el navegador no pudo codificar la imagen","webp_png":" · este navegador no puede escribir WebP, así que es un PNG","save_fail":"no se pudo guardar: {why}","err_memory":"no hay memoria suficiente para ese formato a este tamaño (prueba con PNG)","err_unknown":"error desconocido","cant_open":"no se pudo abrir \"{name}\" como imagen","not_image":"\"{name}\" no es una imagen","p_ig_moire":"ig-moire","p_ig_subtle":"ig-sutil","p_ig_strong":"ig-fuerte","p_logo_max":"logo (máx.)","f_jpeg":"JPEG · pequeño, funciona en todas partes","photos_hint_ios":"En iPhone, Guardar abre el menú de compartir: elige Guardar imagen para poner la imagen en Fotos.","photos_hint_android":"En Android, Guardar pone la imagen en tu carpeta de Descargas, y aparece en Galería o Fotos.","inapp_hint":"Estás en un navegador integrado (como el de Instagram), que no puede nombrar ni conservar descargas. Abre esta página en Safari o Chrome para un mejor resultado.","shared":"se envió al menú de compartir","result_title":"Guardar en Fotos","hold_to_save":"Mantén pulsada la imagen y elige Guardar en Fotos (iPhone) o Descargar imagen (Android).","close":"Cerrar","download":"descargar","hold_info":"mantén pulsada la imagen para guardarla","preparing":"preparando…","share":"Compartir"};
+const T = {"save_title":"Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)","save":"GUARDAR","show_orig":"ver original","cap_orig":"mostrando el original","copy":"copiar ajustes (opciones de la línea de comandos)","appfx":"aplicar el filtro también a la app (75%)","reset":"restablecer","cap_pic":"imagen: 100% del filtro","cap_rest":"· el resto de la app lleva 75%","upload":"⇪ subir imagen","tsave_title":"Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)","tsave":"guardar como plantilla","tdel_title":"Borrar la plantilla elegida","texp":"exportar plantillas","timp":"importar plantillas","preset_aria":"ajuste preestablecido o plantilla","bigknob_title":"Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar.","scramble_title":"Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.","scramble":"🎲 mezclar diales","unscramble_title":"Deshacer la última mezcla","unscramble":"↶ deshacer","mirror_sum":"espejo infinito","mirror_note":"(recursión de 0 a ∞, logarítmica)","fine_sum":"diales finos","fine_note":"(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)","drag_hint":"suelta para cargar una imagen","use_title":"¿Usar esta imagen?","use_alt":"vista previa de la imagen soltada","use_note":"Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.","cancel":"Cancelar","use_ok":"Usar esta imagen","save_dlg":"Guardar imagen","file_name":"Nombre del archivo","format":"Formato","format_aria":"formato de archivo","f_png":"PNG · sin pérdida, aburrido, perfecto","f_webp":"WebP · abierto, pequeño","f_qoi":"QOI · \"bastante bien\", sin pérdida, código diminuto","f_ff":"farbfeld · estilo suckless, RGBA de 16 bits","f_ppm":"PPM · netpbm, se lee a mano","save_ok":"Guardar","d_stripeAmt":"fuerza de las rayas","d_stripe":"tamaño de las rayas (período px)","d_stripeAngle":"ángulo de las rayas °","d_stripeSharp":"nitidez de las rayas","d_stripeWave":"ondulación de las rayas px","d_beatAmt":"batido (2.ª rejilla)","d_beatPeriod":"tamaño del batido (período px)","d_beatAngle":"ángulo del batido °","d_split":"borde rojo/cian px","d_wobble":"temblor de la imagen px","d_tear":"rasgado VHS px","d_blur":"enfoque suave","d_grain":"grano","d_seed":"semilla","d_mDepth":"recursión  0…∞","d_mScale":"escala por nivel","d_mAngle":"ángulo por nivel °","d_mCurve":"curva (deriva)","d_mCurveDir":"dirección de la curva °","d_mFade":"desvanecer por nivel","d_mFrame":"marco del espejo","d_intensity":"Intensidad (seco/húmedo)","off":"apagado","value_word":"valor","no_store":"no se pudo guardar: este navegador bloquea el almacenamiento o está lleno (¿modo privado?). Exporta las plantillas para conservarlas.","custom":"(a medida)","presets":"ajustes preestablecidos","my_templates":"mis plantillas","name_prompt":"Ponle nombre a esta plantilla:","saved_t":"plantilla \"{name}\" guardada","pick_to_delete":"elige una de tus plantillas para borrarla","del_confirm":"¿Borrar la plantilla \"{n}\"?","no_templates":"no hay plantillas en ese archivo","imported":"{n} plantilla(s) importada(s)","skipped":", se omitieron {skipped} que no eran plantillas de robo-filter","bad_file":"no se pudo leer ese archivo (no es un JSON de plantillas de robo-filter)","copied":"comando copiado","copy_prompt":"Copia este comando:","need_image":"primero sube o suelta una imagen","dl_hint":"Tu navegador guarda en su carpeta de Descargas. Para elegir la carpeta cada vez: Firefox → Ajustes → General → Descargas → \"Preguntar siempre dónde guardar los archivos\".","full_size":"{w}×{h}, tamaño completo","saved_to":"guardado en {name}","saved_dl":"{name} guardado en tu carpeta de Descargas ({kb} KB)","saving":"guardando…","err_canvas":"el navegador no pudo crear un lienzo tan grande","scaled":" · reducido a {w}×{h}, el límite de tamaño de este navegador","err_encode":"el navegador no pudo codificar la imagen","webp_png":" · este navegador no puede escribir WebP, así que es un PNG","save_fail":"no se pudo guardar: {why}","err_memory":"no hay memoria suficiente para ese formato a este tamaño (prueba con PNG)","err_unknown":"error desconocido","cant_open":"no se pudo abrir \"{name}\" como imagen","not_image":"\"{name}\" no es una imagen","p_ig_moire":"ig-moire","p_ig_subtle":"ig-sutil","p_ig_strong":"ig-fuerte","p_logo_max":"logo (máx.)","f_jpeg":"JPEG · pequeño, funciona en todas partes","photos_hint_ios":"En iPhone o iPad, Guardar abre el menú de compartir: elige Guardar imagen para ponerla en Fotos.","photos_hint_android":"En Android, Guardar deja la imagen en tu carpeta de Descargas. La Galería la muestra allí; en Google Fotos búscala en Biblioteca › Descargas.","inapp_hint":"Estás en un navegador integrado (como el de Instagram), que no puede nombrar ni conservar descargas. Abre esta página en Safari o Chrome para un mejor resultado.","shared":"se envió al menú de compartir","result_title":"Guardar en Fotos","hold_to_save":"Mantén pulsada la imagen y elige Guardar en Fotos (iPhone) o Descargar imagen (Android).","close":"Cerrar","download":"descargar","hold_info":"mantén pulsada la imagen para guardarla","preparing":"preparando…","share":"Compartir","resized":"reducida a {w}×{h} para ir más rápido (original {ow}×{oh}); se guarda con este tamaño","empty_hint":"sube una imagen para empezar","empty_hint2":"o suelta una en cualquier parte de la página"};
 const fmt = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
 const K = [ // key, label, min, max, step, default (the IG look), [unused]
@@ -437,12 +441,14 @@ async function encodeSave(f){        // -> {blob, ext, note}
   if (f === 'jpeg'){ const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }   // JPEG has no alpha: transparent parts turn white, not black
   if (f === 'png' || f === 'webp' || f === 'jpeg'){
     const b = await new Promise(r => c.toBlob(r, MIME[f], 0.95));
+    c.width = c.height = 0;                                  // iOS keeps canvas memory until GC: hand it back now
     if (!b) throw new Error(T.err_encode);
     if (b.type !== MIME[f]) return {blob: b, ext: '.png', note: note + (f === 'webp' ? T.webp_png : '')};   // this browser can't write it: it gave a PNG
     return {blob: b, ext: FMT[f], note};
   }
   const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data, w = c.width, h = c.height;
   const bytes = f === 'qoi' ? encQOI(d,w,h) : f === 'ff' ? encFF(d,w,h) : encPPM(d,w,h);
+  c.width = c.height = 0;
   return {blob: new Blob([bytes], {type: MIME[f]}), ext: FMT[f], note};
 }
 function prepare(){ const f = curFmt(); if (prepared && preparedFmt === f) return; preparedFmt = f; prepared = encodeSave(f).catch(e => ({error: e})); }
@@ -501,9 +507,24 @@ function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySe
 $('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
 
+const WORK_MAX = 2400;   // long side of the working picture; a 12 MP phone photo is never kept (or redrawn) at full size
+function setHasImg(){ document.body.classList.add('has-img'); }
 function load(file){
   const im = new Image(), u = URL.createObjectURL(file);
-  im.onload = () => { if (img && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); };
+  im.onload = async () => {
+    const w = im.naturalWidth, h = im.naturalHeight, big = Math.max(w, h);
+    if (img && img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+    let work = im, note = '';
+    if (big > WORK_MAX){
+      const k = WORK_MAX / big, W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+      let bmp = null; try { bmp = await createImageBitmap(file, {resizeWidth: W, resizeHeight: H, resizeQuality: 'high'}); } catch { bmp = null; }   // decodes small straight away where supported
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp || im, 0, 0, W, H);
+      if (bmp && bmp.close) bmp.close(); URL.revokeObjectURL(u); im.onload = im.onerror = null; im.src = '';   // (clearing src fires onerror: detach first)
+      work = c; note = fmt(T.resized, {w: W, h: H, ow: w, oh: h});
+    }
+    work.name = file.name; img = work; setHasImg();
+    $('info').textContent = note || `${w}×${h}`; schedule();
+  };
   im.onerror = () => { URL.revokeObjectURL(u); $('info').textContent = fmt(T.cant_open, {name: file.name}); };
   im.src = u;
 }
@@ -620,6 +641,7 @@ function mirror(ctx, canvas, W, H, quick){
     c.restore(); [a, b] = [b, a];
   }
   ctx.clearRect(0,0,W,H); ctx.drawImage(a,0,0);
+  base.width = base.height = a.width = a.height = b.width = b.height = 0;   // the recursion's scratch canvases
 }
 function render(canvas, W, quick){
   if (!img) return;

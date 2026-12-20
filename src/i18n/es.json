@@ -102,8 +102,8 @@
  "_tr_note_claude": "traducción hecha por Claude (una IA); todavía sin revisar por una persona.",
  "_tr_note_human": "traducción revisada por una persona.",
  "f_jpeg": "JPEG · pequeño, funciona en todas partes",
- "photos_hint_ios": "En iPhone, Guardar abre el menú de compartir: elige Guardar imagen para poner la imagen en Fotos.",
- "photos_hint_android": "En Android, Guardar pone la imagen en tu carpeta de Descargas, y aparece en Galería o Fotos.",
+ "photos_hint_ios": "En iPhone o iPad, Guardar abre el menú de compartir: elige Guardar imagen para ponerla en Fotos.",
+ "photos_hint_android": "En Android, Guardar deja la imagen en tu carpeta de Descargas. La Galería la muestra allí; en Google Fotos búscala en Biblioteca › Descargas.",
  "inapp_hint": "Estás en un navegador integrado (como el de Instagram), que no puede nombrar ni conservar descargas. Abre esta página en Safari o Chrome para un mejor resultado.",
  "shared": "se envió al menú de compartir",
  "result_title": "Guardar en Fotos",
@@ -112,5 +112,8 @@
  "download": "descargar",
  "hold_info": "mantén pulsada la imagen para guardarla",
  "preparing": "preparando…",
- "share": "Compartir"
+ "share": "Compartir",
+ "resized": "reducida a {w}×{h} para ir más rápido (original {ow}×{oh}); se guarda con este tamaño",
+ "empty_hint": "sube una imagen para empezar",
+ "empty_hint2": "o suelta una en cualquier parte de la página"
 }

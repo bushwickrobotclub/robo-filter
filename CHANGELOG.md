@@ -1,6 +1,12 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.8] - 2026-12-20
+- Empty state (Esti: "the save button and whatever shouldn't display unless an image has been uploaded"): until a picture is loaded the page shows only the upload button and "upload an image to start / or drop one anywhere on the page"; save, show original, copy settings, reset, presets, templates, scramble, Intensity, the dials and the picture frame appear once a picture is loaded.
+- Upload size cap (Esti: "the compression is not working"; it did not exist yet, it had only been planned): a photo whose long side is over 2400 px is scaled down when it is loaded, decoded small straight away where the browser supports `createImageBitmap` resizing, so a 12 MP phone photo is never kept or redrawn at full size. The status line says what it was resized to; saves are at that size (Instagram uses at most 1440 px). Smaller photos are untouched.
+- From the 0.9.7 rebbe: the Android hint says where files land (Gallery, or Library › Download in Google Photos); the iPhone hint says "iPhone or iPad"; canvases are handed back right after a save and after the mirror recursion (iOS keeps canvas memory until garbage collection); `aria-live` on the save dialog's status line.
+- Tests: the empty state, a 4000x3000 upload becoming 2400x1800 with the status line saying so, a small upload untouched. (They caught a real bug while writing: clearing the old image's `src` fired its error handler and showed "couldn't open" after a successful resize.)
+
 ## [0.9.7] - 2026-12-20
 - Correction to 0.9.6: Android Chrome's share sheet has no "Save to device" entry (it offers Photos upload, Drive, Files…), so the hint named a button people would not find, and cancelling saved nothing. The share sheet is now used only on iPhone/iPad (its Save Image puts the picture in Photos) and in in-app browsers (Instagram's and similar, whose downloads lose the name). Android Chrome gets the normal download: it keeps the file name, the file goes to Downloads, and it shows up in Gallery/Photos. The save dialog's hint is split by platform in English and Spanish. (rebbe 0.9.6, must)
 - Opening the save dialog on a phone no longer focuses the name field, so the keyboard does not open while the full-size picture is being prepared (that render runs on the main thread); the size line says "preparing…" until the picture is ready, then shows the size again.

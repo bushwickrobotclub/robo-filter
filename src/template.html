@@ -79,6 +79,10 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #bigknob .nm{font-size:13px;color:var(--ink)}
 #bigknob .vl{font-size:15px}
 #hold{touch-action:manipulation}
+body:not(.has-img) .needs-img{display:none !important}
+body.has-img #empty{display:none}
+#empty{max-width:24rem;margin:2rem auto;padding:1.5rem;border:2px dashed var(--line);border-radius:6px;text-align:center;color:var(--muted)}
+#empty b{color:var(--ink);font-size:1.1rem}
 
 @media (max-width:760px){
   body{height:auto;min-height:100dvh}
@@ -100,23 +104,23 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 <div id="app">
 <div id="side">
  <h1>robo-filter <small>{{version}}</small></h1>
- <button id="save" title="{{save_title}}"><span id="saveIcon">⤓</span><span id="saveLabel">{{save}}</span></button>
- <button id="hold" aria-pressed="false">{{show_orig}}</button>
- <button id="copy">{{copy}}</button>
- <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> {{appfx}}</label>
- <button id="reset">{{reset}}</button>
+ <button id="save" class="needs-img" title="{{save_title}}"><span id="saveIcon">⤓</span><span id="saveLabel">{{save}}</span></button>
+ <button id="hold" class="needs-img" aria-pressed="false">{{show_orig}}</button>
+ <button id="copy" class="needs-img">{{copy}}</button>
+ <label class="needs-img" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> {{appfx}}</label>
+ <button id="reset" class="needs-img">{{reset}}</button>
  <small id="info" role="status" aria-live="polite"></small>
 </div>
-<div id="main"><div id="stage"><div id="cap"><b>{{cap_pic}}</b> <span>{{cap_rest}}</span></div><canvas id="c"></canvas></div></div>
+<div id="main"><div id="empty"><p><b>{{empty_hint}}</b></p><p>{{empty_hint2}}</p></div><div id="stage" class="needs-img"><div id="cap"><b>{{cap_pic}}</b> <span>{{cap_rest}}</span></div><canvas id="c"></canvas></div></div>
 <div id="right">
  <button id="upload" class="bigbtn">{{upload}}</button>
- <select id="preset" aria-label="{{preset_aria}}"></select>
- <div id="rowT" style="display:flex;gap:6px"><button id="tsave" title="{{tsave_title}}">{{tsave}}</button><button id="tdel" title="{{tdel_title}}" aria-label="{{tdel_title}}" style="width:44px">✕</button></div>
- <div id="rowE" style="display:flex;gap:6px"><button id="texp" style="font-size:11px">{{texp}}</button><button id="timp" style="font-size:11px">{{timp}}</button><input type="file" id="tfile" accept=".json" hidden></div>
- <div id="bigknob" title="{{bigknob_title}}"></div>
- <div id="rowS" style="display:flex;gap:6px"><button id="scramble" title="{{scramble_title}}">{{scramble}}</button><button id="unscramble" title="{{unscramble_title}}" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>{{unscramble}}</button></div>
- <details><summary>{{mirror_sum}} <small>{{mirror_note}}</small></summary><div id="mknobs" class="kgrid"></div></details>
- <details><summary>{{fine_sum}} <small>{{fine_note}}</small></summary><div id="knobs"></div><div id="sliders"></div></details>
+ <select id="preset" class="needs-img" aria-label="{{preset_aria}}"></select>
+ <div id="rowT" class="needs-img" style="display:flex;gap:6px"><button id="tsave" title="{{tsave_title}}">{{tsave}}</button><button id="tdel" title="{{tdel_title}}" aria-label="{{tdel_title}}" style="width:44px">✕</button></div>
+ <div id="rowE" class="needs-img" style="display:flex;gap:6px"><button id="texp" style="font-size:11px">{{texp}}</button><button id="timp" style="font-size:11px">{{timp}}</button><input type="file" id="tfile" accept=".json" hidden></div>
+ <div id="bigknob" class="needs-img" title="{{bigknob_title}}"></div>
+ <div id="rowS" class="needs-img" style="display:flex;gap:6px"><button id="scramble" title="{{scramble_title}}">{{scramble}}</button><button id="unscramble" title="{{unscramble_title}}" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>{{unscramble}}</button></div>
+ <details class="needs-img"><summary>{{mirror_sum}} <small>{{mirror_note}}</small></summary><div id="mknobs" class="kgrid"></div></details>
+ <details class="needs-img"><summary>{{fine_sum}} <small>{{fine_note}}</small></summary><div id="knobs"></div><div id="sliders"></div></details>
 <div style="flex:1"></div>
  <input type="file" id="file" accept="image/*" hidden>
 </div>
@@ -138,7 +142,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   <option value="ff">{{f_ff}}</option>
   <option value="ppm">{{f_ppm}}</option>
  </select></label>
- <small id="sinfo"></small>
+ <small id="sinfo" aria-live="polite"></small>
  <small id="shint" hidden></small>
  <div class="row"><button id="sno">{{cancel}}</button><button id="sok" class="primary">{{save_ok}}</button></div></div></div>
 <div id="rmodal" hidden role="dialog" aria-modal="true" aria-labelledby="rtitle">
@@ -432,12 +436,14 @@ async function encodeSave(f){        // -> {blob, ext, note}
   if (f === 'jpeg'){ const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }   // JPEG has no alpha: transparent parts turn white, not black
   if (f === 'png' || f === 'webp' || f === 'jpeg'){
     const b = await new Promise(r => c.toBlob(r, MIME[f], 0.95));
+    c.width = c.height = 0;                                  // iOS keeps canvas memory until GC: hand it back now
     if (!b) throw new Error(T.err_encode);
     if (b.type !== MIME[f]) return {blob: b, ext: '.png', note: note + (f === 'webp' ? T.webp_png : '')};   // this browser can't write it: it gave a PNG
     return {blob: b, ext: FMT[f], note};
   }
   const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data, w = c.width, h = c.height;
   const bytes = f === 'qoi' ? encQOI(d,w,h) : f === 'ff' ? encFF(d,w,h) : encPPM(d,w,h);
+  c.width = c.height = 0;
   return {blob: new Blob([bytes], {type: MIME[f]}), ext: FMT[f], note};
 }
 function prepare(){ const f = curFmt(); if (prepared && preparedFmt === f) return; preparedFmt = f; prepared = encodeSave(f).catch(e => ({error: e})); }
@@ -496,9 +502,24 @@ function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySe
 $('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
 
+const WORK_MAX = 2400;   // long side of the working picture; a 12 MP phone photo is never kept (or redrawn) at full size
+function setHasImg(){ document.body.classList.add('has-img'); }
 function load(file){
   const im = new Image(), u = URL.createObjectURL(file);
-  im.onload = () => { if (img && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); };
+  im.onload = async () => {
+    const w = im.naturalWidth, h = im.naturalHeight, big = Math.max(w, h);
+    if (img && img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+    let work = im, note = '';
+    if (big > WORK_MAX){
+      const k = WORK_MAX / big, W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+      let bmp = null; try { bmp = await createImageBitmap(file, {resizeWidth: W, resizeHeight: H, resizeQuality: 'high'}); } catch { bmp = null; }   // decodes small straight away where supported
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp || im, 0, 0, W, H);
+      if (bmp && bmp.close) bmp.close(); URL.revokeObjectURL(u); im.onload = im.onerror = null; im.src = '';   // (clearing src fires onerror: detach first)
+      work = c; note = fmt(T.resized, {w: W, h: H, ow: w, oh: h});
+    }
+    work.name = file.name; img = work; setHasImg();
+    $('info').textContent = note || `${w}×${h}`; schedule();
+  };
   im.onerror = () => { URL.revokeObjectURL(u); $('info').textContent = fmt(T.cant_open, {name: file.name}); };
   im.src = u;
 }
@@ -615,6 +636,7 @@ function mirror(ctx, canvas, W, H, quick){
     c.restore(); [a, b] = [b, a];
   }
   ctx.clearRect(0,0,W,H); ctx.drawImage(a,0,0);
+  base.width = base.height = a.width = a.height = b.width = b.height = 0;   // the recursion's scratch canvases
 }
 function render(canvas, W, quick){
   if (!img) return;

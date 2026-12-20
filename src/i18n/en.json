@@ -99,8 +99,8 @@
  "p_ig_strong": "ig-strong",
  "p_logo_max": "logo (max)",
  "f_jpeg": "JPEG · small, works everywhere",
- "photos_hint_ios": "On iPhone, Save opens the share sheet: choose Save Image to put the picture in Photos.",
- "photos_hint_android": "On Android, Save puts the picture in your Downloads folder, and it shows up in Gallery or Photos.",
+ "photos_hint_ios": "On iPhone or iPad, Save opens the share sheet: choose Save Image to put the picture in Photos.",
+ "photos_hint_android": "On Android, Save puts the picture in your Downloads folder. Gallery shows it there; in Google Photos look under Library › Download.",
  "inapp_hint": "You are in an in-app browser (like Instagram's), which can't name or keep downloads. Open this page in Safari or Chrome for the best result.",
  "shared": "sent to the share sheet",
  "result_title": "Save to Photos",
@@ -109,5 +109,8 @@
  "download": "download",
  "hold_info": "touch and hold the picture to save it",
  "preparing": "preparing…",
- "share": "Share"
+ "share": "Share",
+ "resized": "resized to {w}×{h} for speed (original {ow}×{oh}); saves are at this size",
+ "empty_hint": "upload an image to start",
+ "empty_hint2": "or drop one anywhere on the page"
 }

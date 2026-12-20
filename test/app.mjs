@@ -27,12 +27,12 @@ ok(stored.good.stripeAmt === 1 && !('evil' in stored.good) && Object.hasOwn(stor
 await p.setInputFiles('#tfile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('[1,2]') }); await p.waitForTimeout(200);
 ok((await p.textContent('#info')).includes('no templates'), 'import array: ' + await p.textContent('#info'));
 // saveWidth budget
-const sw = await p.evaluate(() => { img = { width: 8000, height: 6000 }; const W = saveWidth(); return [W, W * Math.round(6000 * W / 8000)]; });
+const sw = await p.evaluate(() => { document.body.classList.add('has-img'); img = { width: 8000, height: 6000 }; const W = saveWidth(); return [W, W * Math.round(6000 * W / 8000)]; });
 ok(sw[1] <= 4096 * 4096 && sw[1] > 4096 * 4096 * 0.99, 'pixel budget 8000x6000 -> ' + sw.join(' px, area '));
-const sw2 = await p.evaluate(() => { img = { width: 1179, height: 1571 }; return saveWidth(); }); ok(sw2 === 1179, 'small image keeps full width');
+const sw2 = await p.evaluate(() => { document.body.classList.add('has-img'); img = { width: 1179, height: 1571 }; return saveWidth(); }); ok(sw2 === 1179, 'small image keeps full width');
 // real image + save as qoi
 await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#48c'; x.fillRect(0, 0, 300, 200);
-  const im = new Image(); await new Promise(r => { im.onload = r; im.src = c.toDataURL(); }); im.name = 'test.png'; img = im; schedule(); });
+  const im = new Image(); await new Promise(r => { im.onload = r; im.src = c.toDataURL(); }); im.name = 'test.png'; document.body.classList.add('has-img'); img = im; schedule(); });
 await p.evaluate(() => { window.showSaveFilePicker = undefined; });  // force the download path
 await p.click('#save'); ok(!(await p.isHidden('#smodal')), 'save dialog opens');
 // tab trap

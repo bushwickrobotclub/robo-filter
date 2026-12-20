@@ -49,22 +49,42 @@ for (const [file, lang, variant] of PAGES) {
     ok(leaked.length === 0, `${tag}: no English UI text (${Object.keys(en).length} strings scanned)` + (leaked.length ? ' leaked: ' + leaked.join(', ') : ''));
   }
   // dialogs open and are in the page's language
-  await p.evaluate(() => { img = {width: 10, height: 10, name: 'x.png'}; });
+  await p.evaluate(() => { document.body.classList.add('has-img'); img = {width: 10, height: 10, name: 'x.png'}; });
   await p.click('#save'); const dlg = (await p.textContent('#stitle')).trim();
   ok(dlg === (lang === 'en' ? en : es).save_dlg, `${tag}: save dialog title is "${dlg}"`);
   ok(await p.evaluate(() => document.querySelectorAll('#knobs .knob, #mknobs .knob').length) >= 13, `${tag}: dials built`);
   await ctx.close();
   // a full-size save must not build a big grain table (memory on phones): sizes over the limit hash per pixel and cache nothing
   { const gc = await b.newContext(); const gp = await gc.newPage(); await gp.goto(pathToFileURL(join(root, file)).href); await gp.waitForTimeout(100);
-    const r = await gp.evaluate(() => { const src = document.createElement('canvas'); src.width = 1500; src.height = 1000; src.getContext('2d').fillRect(0, 0, 1500, 1000); img = src; img.name = 't';
+    const r = await gp.evaluate(() => { const src = document.createElement('canvas'); src.width = 1500; src.height = 1000; src.getContext('2d').fillRect(0, 0, 1500, 1000); document.body.classList.add('has-img'); img = src; img.name = 't';
       S.grain = .05; const before = noiseCache.size; render(document.createElement('canvas'), 1500); const big = noiseCache.size; render(document.createElement('canvas'), 400); return { before, big, small: noiseCache.size }; });
     ok(r.big === r.before && r.small === r.before + 1, `${tag}: grain table only for preview sizes (cache ${r.before} -> ${r.big} after a 1.5 MP frame -> ${r.small} after a 0.4 MP one)`);
     await gc.close(); }
+  // empty state and the upload cap: tools stay hidden until a picture is loaded; a big photo is scaled to <= 2400 px on its long side
+  { const ec = await b.newContext(); const ep = await ec.newPage(); const eerrs = []; ep.on('pageerror', e => eerrs.push(e.message));
+    await ep.goto(pathToFileURL(join(root, file)).href); await ep.waitForTimeout(100);
+    const hidden = await ep.evaluate(() => ['save', 'hold', 'copy', 'reset', 'preset', 'bigknob', 'rowS', 'rowT'].filter(id => document.getElementById(id).offsetParent !== null));
+    ok(hidden.length === 0, `${tag}: before a picture is loaded these are hidden: save, show original, copy, reset, presets, dials, templates ${hidden.length ? '(still visible: ' + hidden.join(',') + ')' : ''}`);
+    ok(await ep.evaluate(() => document.getElementById('upload').offsetParent !== null && document.getElementById('empty').offsetParent !== null), `${tag}: the upload button and the 'upload an image to start' prompt are shown`);
+    const r = await ep.evaluate(async () => {
+      const mk = (w, h, name) => new Promise(res => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#c63'; g.fillRect(0, 0, w, h); g.fillStyle = '#36c'; g.fillRect(w / 4, h / 4, w / 2, h / 2); c.toBlob(bl => res(new File([bl], name, { type: 'image/png' }))); });
+      const wait = ms => new Promise(res => setTimeout(res, ms));
+      load(await mk(4000, 3000, 'big.png')); await wait(800);
+      const big = { w: img.width, h: img.height, info: document.getElementById('info').textContent, shown: document.getElementById('save').offsetParent !== null };
+      load(await mk(600, 400, 'small.png')); await wait(500);
+      return { big, small: { w: img.width, h: img.height, info: document.getElementById('info').textContent } };
+    });
+    ok(r.big.w === 2400 && r.big.h === 1800, `${tag}: a 4000x3000 upload becomes ${r.big.w}x${r.big.h}`);
+    ok(/2400/.test(r.big.info) && /4000/.test(r.big.info), `${tag}: the status line says it was resized (${r.big.info})`);
+    ok(r.big.shown, `${tag}: the tools appear once a picture is loaded`);
+    ok(r.small.w === 600 && r.small.h === 400, `${tag}: a small upload keeps its size (${r.small.w}x${r.small.h}, ${r.small.info})`);
+    ok(eerrs.length === 0, `${tag}: loading pictures has no page errors ${eerrs.join(';')}`);
+    await ec.close(); }
   // smooth dials: while things change the picture is computed small and scaled up, then one full frame 330 ms after the last change
   { const pc = await b.newContext(); const pp = await pc.newPage(); await pp.goto(pathToFileURL(join(root, file)).href); await pp.waitForTimeout(100);
     const r = await pp.evaluate(async () => {
       const src = document.createElement('canvas'); src.width = 1000; src.height = 1500; const g = src.getContext('2d'); g.fillStyle = '#336'; g.fillRect(0, 0, 1000, 1500); g.fillStyle = '#fc6'; g.fillRect(200, 300, 400, 300);
-      img = src; img.name = 't';
+      document.body.classList.add('has-img'); img = src; img.name = 't';
       const calls = []; const r0 = render; render = (c, W) => { calls.push(W); return r0(c, W); };
       const time = (W) => { const a = performance.now(); r0(document.createElement('canvas'), W); return performance.now() - a; };
       time(800); time(280); const full = time(800), low = time(280);
@@ -92,7 +112,7 @@ for (const [file, lang, variant] of PAGES) {
       else { let n = 0; navigator.canShare = d => !!(d && d.files && d.files.length);
         navigator.share = async d => { if (m === 'retry' && n++ === 0) throw new DOMException('gesture expired', 'NotAllowedError'); window.__shared.push(d.files[0].name + ':' + d.files[0].type + ':' + d.files[0].size); }; } }, [mode, platform]);
     await mp.goto(pathToFileURL(join(root, file)).href); await mp.waitForTimeout(100);
-    await mp.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; c.getContext('2d').fillRect(0, 0, 600, 400); img = c; img.name = 'photo.jpg'; });
+    await mp.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; c.getContext('2d').fillRect(0, 0, 600, 400); document.body.classList.add('has-img'); img = c; img.name = 'photo.jpg'; });
     const open = await mp.evaluate(() => { document.getElementById('save').click(); return { info: document.getElementById('sinfo').textContent, focus: document.activeElement.id }; });
     const size = L.full_size.replace('{w}', 600).replace('{h}', 400);
     if (mode === 'iphone') {
@@ -132,7 +152,7 @@ for (const [file, lang, variant] of PAGES) {
   }
   // a transparent picture saved as JPEG at intensity 0 is white where it was transparent, not black
   { const jc = await b.newContext(); const jp = await jc.newPage(); await jp.goto(pathToFileURL(join(root, file)).href); await jp.waitForTimeout(100);
-    const px = await jp.evaluate(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; c.getContext('2d').fillStyle = '#00f'; c.getContext('2d').fillRect(0, 0, 20, 20); img = c; img.name = 't'; S.intensity = 0;
+    const px = await jp.evaluate(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; c.getContext('2d').fillStyle = '#00f'; c.getContext('2d').fillRect(0, 0, 20, 20); document.body.classList.add('has-img'); img = c; img.name = 't'; S.intensity = 0;
       const { blob } = await encodeSave('jpeg'); const bm = await createImageBitmap(blob); const k = document.createElement('canvas'); k.width = 40; k.height = 20; const x = k.getContext('2d'); x.drawImage(bm, 0, 0);
       return [...x.getImageData(30, 10, 1, 1).data]; });
     ok(px[0] > 240 && px[1] > 240 && px[2] > 240, `${tag}: transparent parts of a JPEG save are white (${px.slice(0, 3).join(',')})`);
@@ -147,7 +167,7 @@ for (const [file, lang, variant] of PAGES) {
   // real touch gestures on a phone: a swipe over a dial's label scrolls the page, a swipe on the dial graphic does not
   { const tc = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); const tp = await tc.newPage();
     await tp.goto(pathToFileURL(join(root, file)).href); await tp.waitForTimeout(100);
-    await tp.evaluate(() => document.querySelectorAll('#right details').forEach(d => d.open = true));
+    await tp.evaluate(() => { document.body.classList.add('has-img'); document.querySelectorAll('#right details').forEach(d => d.open = true); });
     const cdp = await tc.newCDPSession(tp);
     const where = async sel => tp.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
     const swipe = async ([x, y]) => { const y0 = await tp.evaluate(() => scrollY); await cdp.send('Input.synthesizeScrollGesture', { x, y, yDistance: -150, gestureSourceType: 'touch', speed: 600 }); await tp.waitForTimeout(300); return (await tp.evaluate(() => scrollY)) - y0; };
