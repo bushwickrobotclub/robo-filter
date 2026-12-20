@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.8.2] - 2026-12-20
+- The infinite mirror and fine dials sections start closed.
+
 ## [0.8.1] - 2026-12-20
 - Licensed under AGPL-3.0-or-later (LICENSE, SPDX headers, README).
 
