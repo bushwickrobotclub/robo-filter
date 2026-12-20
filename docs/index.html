@@ -6,12 +6,14 @@
 body{margin:0;font:14px/1.4 ui-monospace,Menlo,monospace;background:#16181c;color:#e8e8e8;display:flex;height:100vh}
 #side{width:240px;padding:14px;overflow:auto;border-right:1px solid #2a2d33;box-sizing:border-box}
 #dragHint{position:fixed;inset:10px;z-index:40;border:3px dashed #9d8cff;border-radius:14px;background:rgba(22,24,28,.78);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;pointer-events:none}
-#dragHint[hidden],#modal[hidden]{display:none}
-#modal{position:fixed;inset:0;z-index:50;background:rgba(5,6,10,.7);display:flex;align-items:center;justify-content:center}
-#modal .card{background:#1d2026;border:1px solid #3a3e46;border-radius:12px;padding:18px;width:340px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-#modal h2{margin:0 0 10px;font-size:16px}#modal img{width:100%;max-height:260px;object-fit:contain;background:#0f1114;border-radius:6px}
+#dragHint[hidden],#modal[hidden],#smodal[hidden]{display:none}
+#modal,#smodal{position:fixed;inset:0;z-index:50;background:rgba(5,6,10,.7);display:flex;align-items:center;justify-content:center}
+#modal .card,#smodal .card{background:#1d2026;border:1px solid #3a3e46;border-radius:12px;padding:18px;width:340px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#modal h2,#smodal h2{margin:0 0 10px;font-size:16px}#modal img{width:100%;max-height:260px;object-fit:contain;background:#0f1114;border-radius:6px}
 #mname{margin-top:8px;word-break:break-all}#modal p{color:#b9bdc6;font-size:12px}
-#modal .row{display:flex;gap:8px}#modal .primary{background:#7c6cf0;border-color:#9d8cff;font-weight:bold}
+#smodal label{font-size:12px}#smodal input[type=text]{width:100%;box-sizing:border-box;margin:4px 0 10px;padding:8px;background:#0f1114;color:#fff;border:1px solid #3a3e46;border-radius:6px;font:inherit;font-size:14px}
+#smodal select{margin:4px 0 8px}#smodal small{display:block;margin-bottom:10px;color:#8a8f99;min-height:1em}
+.row{display:flex;gap:8px}#smodal .primary,#modal .primary{background:#7c6cf0;border-color:#9d8cff;font-weight:bold}
 #right{width:330px;padding:14px;overflow:auto;border-left:1px solid #2a2d33;box-sizing:border-box;display:flex;flex-direction:column}
 #main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 #ov{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;mix-blend-mode:multiply}
@@ -36,7 +38,10 @@ label span{float:right;color:#fff}
 #bigknob .vl{font-size:15px}
 button,select{width:100%;margin:6px 0;padding:7px;background:#2a2d33;color:#fff;border:1px solid #3a3e46;border-radius:6px;font:inherit}
 .bigbtn{font-size:15px;padding:12px;font-weight:bold}
-#save{background:#7c6cf0;border-color:#9d8cff}
+#save{background:#7c6cf0;border-color:#9d8cff;width:100%;height:150px;margin:8px 0 4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:30px;font-weight:bold;letter-spacing:.06em;box-shadow:0 6px 0 #4a3fb0}
+#save:active{transform:translateY(3px);box-shadow:0 3px 0 #4a3fb0}
+#saveIcon{font-size:46px;line-height:1}#save small{font-size:15px;font-weight:normal;color:#e6e0ff;letter-spacing:0}
+
 #upload{background:#2f6f62;border-color:#46a592}
 button:hover{background:#353a43}
 #big{font-size:15px;color:#fff}
@@ -45,6 +50,7 @@ small{color:#8a8f99}
 </style></head><body>
 <div id="side">
  <h1>robo-filter <small>0.4.1</small></h1>
+ <button id="save" title="Save the picture at full size (also ⌘S / Ctrl+S)"><span id="saveIcon">⤓</span><span id="saveLabel">SAVE</span></button>
  <button id="hold">hold to see original</button>
  <button id="copy">copy settings (CLI flags)</button>
  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> filter the app too (75%)</label>
@@ -53,7 +59,6 @@ small{color:#8a8f99}
 </div>
 <div id="main"><div id="stage"><div id="cap"><b>picture: 100% of the filter</b> <span>· the rest of the app wears 75%</span></div><canvas id="c"></canvas></div></div>
 <div id="right">
- <button id="save" class="bigbtn" title="Save the picture at full size (also ⌘S / Ctrl+S)">⤓ save PNG (full size)</button>
  <button id="upload" class="bigbtn">⇪ upload image</button>
  <select id="preset"></select>
  <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
@@ -69,6 +74,18 @@ small{color:#8a8f99}
  <div class="card"><h2 id="mtitle">Use this image?</h2><img id="mthumb" alt="preview of the dropped image"><div id="mname"></div><small id="mdims"></small>
  <p>It replaces the picture you're working on. Your dial settings stay.</p>
  <div class="row"><button id="mno">Cancel</button><button id="mok" class="primary">Use this image</button></div></div></div>
+<div id="smodal" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
+ <div class="card"><h2 id="stitle">Save picture</h2>
+ <label>File name<input id="sname" type="text" spellcheck="false" autocomplete="off"></label>
+ <label>Format <select id="fmt" aria-label="file format" title="File format">
+  <option value="png">PNG · lossless, boring, perfect</option>
+  <option value="webp">WebP · open, small</option>
+  <option value="qoi">QOI · "quite OK", lossless, tiny code</option>
+  <option value="ff">farbfeld · suckless, 16-bit RGBA</option>
+  <option value="ppm">PPM · netpbm, readable by hand</option>
+ </select></label>
+ <small id="sinfo"></small>
+ <div class="row"><button id="sno">Cancel</button><button id="sok" class="primary">Save</button></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
@@ -187,7 +204,67 @@ $('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (cons
 $('hold').onmousedown = () => { hold = true; schedule(); }; window.addEventListener('mouseup', () => { if (hold){ hold = false; schedule(); } });
 $('copy').onclick = () => { const f = `--preset ig-moire --stripe-amt ${S.stripeAmt.toFixed(2)} --stripe ${S.stripe} --stripe-angle ${S.stripeAngle} --sharp ${S.stripeSharp} --stripe-wave ${S.stripeWave.toFixed(1)} --beat-amt ${S.beatAmt.toFixed(2)} --beat-period ${S.beatPeriod} --beat-angle ${S.beatAngle} --split ${S.split.toFixed(1)} --wobble ${S.wobble.toFixed(1)} --tear ${S.tear.toFixed(1)} --blur ${S.blur} --grain ${S.grain.toFixed(3)} --seed ${S.seed}`; navigator.clipboard.writeText(f); $('info').textContent = 'copied CLI flags'; };
 addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); $('save').click(); } });
-$('save').onclick = () => { if (!img){ $('info').textContent = 'drop an image first'; return; } const c = document.createElement('canvas'); render(c, img.width); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (img.name||'image').replace(/\.[^.]+$/,'') + '-moire.png'; a.click(); }); };
+// --- encoders for the hacker-witch formats (PNG/WebP come from the canvas; the rest are written by hand) ---
+const be32 = n => [n>>>24&255, n>>>16&255, n>>>8&255, n&255];
+function encQOI(d, w, h){                       // https://qoiformat.org : RGBA, sRGB
+  const out = [113,111,105,102, ...be32(w), ...be32(h), 4, 0], idx = new Uint32Array(64);
+  let pr=0, pg=0, pb=0, pa=255, run=0; const wr = x => ((x+128)&255)-128; const keys = new Int32Array(64).fill(-1);
+  const n = w*h;
+  for (let i=0;i<n;i++){
+    const r=d[i*4], g=d[i*4+1], b=d[i*4+2], a=d[i*4+3];
+    if (r===pr && g===pg && b===pb && a===pa){ run++; if (run===62 || i===n-1){ out.push(0xC0|(run-1)); run=0; } }
+    else {
+      if (run>0){ out.push(0xC0|(run-1)); run=0; }
+      const p = (r*3+g*5+b*7+a*11)%64, key = (r<<24|g<<16|b<<8|a)>>>0;
+      if (keys[p] !== -1 && idx[p] === key) out.push(p);
+      else { keys[p] = 1; idx[p] = key;
+        if (a===pa){ const vr=wr(r-pr), vg=wr(g-pg), vb=wr(b-pb), vgr=vr-vg, vgb=vb-vg;
+          if (vr>=-2&&vr<=1&&vg>=-2&&vg<=1&&vb>=-2&&vb<=1) out.push(0x40|(vr+2)<<4|(vg+2)<<2|(vb+2));
+          else if (vgr>=-8&&vgr<=7&&vg>=-32&&vg<=31&&vgb>=-8&&vgb<=7) out.push(0x80|(vg+32), (vgr+8)<<4|(vgb+8));
+          else out.push(0xFE, r, g, b);
+        } else out.push(0xFF, r, g, b, a);
+      }
+    }
+    pr=r; pg=g; pb=b; pa=a;
+  }
+  out.push(0,0,0,0,0,0,0,1); return new Uint8Array(out);
+}
+function encFF(d, w, h){                        // https://tools.suckless.org/farbfeld : 16-bit big-endian RGBA
+  const o = new Uint8Array(16 + w*h*8); o.set([102,97,114,98,102,101,108,100, ...be32(w), ...be32(h)]);
+  for (let i=0, j=16;i<w*h*4;i++){ o[j++] = d[i]; o[j++] = d[i]; } return o;
+}
+function encPPM(d, w, h){                       // netpbm P6
+  const hd = new TextEncoder().encode(`P6\n${w} ${h}\n255\n`), o = new Uint8Array(hd.length + w*h*3); o.set(hd);
+  for (let i=0, j=hd.length;i<w*h;i++){ o[j++] = d[i*4]; o[j++] = d[i*4+1]; o[j++] = d[i*4+2]; } return o;
+}
+const FMT = {png:'.png', webp:'.webp', qoi:'.qoi', ff:'.ff', ppm:'.ppm'};
+$('fmt').value = localStorage.getItem('brcFmt') || 'png';
+const stem = () => (img && img.name ? img.name : 'image').replace(/\.[^.]+$/,'') + '-moire';
+function download(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+function openSave(){
+  if (!img){ $('info').textContent = 'upload or drop an image first'; return; }
+  $('sname').value = stem(); $('sinfo').textContent = `${img.width}×${img.height}, full size`; lastFocus = document.activeElement;
+  $('smodal').hidden = false; $('sname').focus(); $('sname').select();
+}
+function closeSave(){ $('smodal').hidden = true; if (lastFocus) lastFocus.focus(); }
+function doSave(){
+  const f = $('fmt').value; localStorage.setItem('brcFmt', f);
+  const base = ($('sname').value.trim() || stem()).replace(/[\\/:*?"<>|]/g,'-').replace(/\.(png|webp|qoi|ff|ppm)$/i,'');
+  closeSave();
+  const c = document.createElement('canvas'); render(c, img.width);
+  if (f === 'png' || f === 'webp'){
+    c.toBlob(b => { if (f === 'webp' && b.type !== 'image/webp'){ $('info').textContent = "this browser can't write WebP; saved PNG instead"; download(b, base + '.png'); } else { download(b, base + FMT[f]); $('info').textContent = `saved ${base}${FMT[f]}`; } }, 'image/'+f, 0.95);
+    return;
+  }
+  const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data, w = c.width, h = c.height;
+  const bytes = f === 'qoi' ? encQOI(d,w,h) : f === 'ff' ? encFF(d,w,h) : encPPM(d,w,h);
+  download(new Blob([bytes], {type:'application/octet-stream'}), base + FMT[f]);
+  $('info').textContent = `saved ${base}${FMT[f]} (${(bytes.length/1024).toFixed(0)} KB)`;
+}
+$('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = closeSave;
+$('smodal').addEventListener('keydown', e => { if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
+$('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
+
 function load(file){ const im = new Image(); im.onload = () => { img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); }; im.src = URL.createObjectURL(file); }
 $('upload').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) askLoad(f); };

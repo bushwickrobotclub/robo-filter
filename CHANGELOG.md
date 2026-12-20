@@ -1,6 +1,10 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.5.0] - 2026-12-20
+- Save is a huge button on the left that opens a dialog: file name (default `<original>-moire`) plus a format dropdown of five open-source-witch formats: PNG, WebP, QOI, farbfeld, PPM (netpbm). Remembers the last format. WebP falls back to PNG in browsers that can't write it.
+- QOI, farbfeld and PPM are written by hand in the app (checked byte-for-byte against an independent decode).
+
 ## [0.4.1] - 2026-12-20
 - Removed the bottom-right drop box: there are now exactly two ways in, the upload button and dropping anywhere on the page (both ask first).
 
