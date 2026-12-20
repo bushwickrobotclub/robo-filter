@@ -42,7 +42,7 @@ small{color:#8a8f99}
  <select id="preset"></select>
  <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
  <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
- <div id="bigknob" title="100 is the divine light: it can be approached, not reached."></div>
+ <div id="bigknob" title="Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached."></div>
  <details open><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
  <button id="hold">hold to see original</button>
  <button id="copy">copy settings (CLI flags)</button>
@@ -54,7 +54,7 @@ small{color:#8a8f99}
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
-const K = [ // key, label, min, max, step, ig-moire default, intensity-100 value
+const K = [ // key, label, min, max, step, default (the IG look), [unused]
  ['stripeAmt','stripe strength',0,1,.01,.30,.85],
  ['stripe','stripe size (period px)',2,30,.1,5.75,5.75],
  ['stripeAngle','stripe angle °',-45,45,5,0,0],
@@ -70,16 +70,17 @@ const K = [ // key, label, min, max, step, ig-moire default, intensity-100 value
  ['grain','grain',0,.15,.005,.03,.08],
  ['seed','seed',0,50,1,7,7],
 ];
-const PRESETS = {'ig-moire':40,'ig-subtle':22,'ig-strong':70,'logo (max)':100,'off':0};
-const INT_DEFAULT = 40;
+// Presets set the LOOK (the dials). Intensity is separate: a dry/wet mix between the original picture and the filtered one.
+const PRESETS = {
+  'ig-moire': {},
+  'ig-subtle': {stripeAmt:.35,wobble:.8,beatAmt:.1,split:1.2},
+  'ig-strong': {stripeAmt:.75,wobble:2,stripeWave:6,tear:5,split:3},
+  'logo (max)': {stripeAmt:.85,stripeSharp:1.6,stripeWave:10,beatAmt:.4,split:7,wobble:3,tear:8,blur:2,grain:.08},
+};
+const INT_DEFAULT = 75;
 const S = {intensity: INT_DEFAULT}; for (const k of K) S[k[0]] = k[5];
 const $ = id => document.getElementById(id);
 let img = null, hold = false, raf = 0;
-
-// intensity maps default(@40) -> max(@100); below 40 fades to zero effect. Period/angle/seed knobs stay as you set them.
-const FIXED = new Set(['stripe','stripeAngle','beatPeriod','beatAngle','seed']);
-function byIntensity(t, def, max){ const u = t/100; return u <= .4 ? def*(u/.4) : def + (max-def)*((u-.4)/.6); }
-function applyIntensity(){ for (const [k,,,,,d,m] of K) if (!FIXED.has(k)) S[k] = byIntensity(S.intensity,d,m); S.blur = Math.round(S.blur); if (S.intensity>0 && S.stripeSharp<1) S.stripeSharp = 1; syncUI(); }
 
 // UI: rotary knobs (drag up/down, wheel, arrow keys; shift = fine; double-click = reset)
 const knobs = $('knobs'), KN = {};
@@ -108,7 +109,7 @@ function makeKnob(host, key, label, mn, mx, st, dflt, onchange){
   el.addEventListener('dblclick', () => set(dflt));
   KN[key] = k; return k;
 }
-makeKnob($('bigknob'), 'intensity', 'Intensity', 0, 100, 1, INT_DEFAULT, () => { applyIntensity(); schedule(); });
+makeKnob($('bigknob'), 'intensity', 'Intensity (dry/wet)', 0, 100, 1, INT_DEFAULT, () => schedule());
 // Knobs = amounts & angles (feel-based, rotary). Sliders = sizes/frequencies and pickers (linear, precise).
 const SLIDERS = new Set(['stripe','beatPeriod','stripeSharp','seed']);
 function makeSlider(key, label, mn, mx, st, dflt){
@@ -121,7 +122,7 @@ function makeSlider(key, label, mn, mx, st, dflt){
   $('sliders').appendChild(l);
 }
 for (const [k,label,mn,mx,st,d] of K) SLIDERS.has(k) ? makeSlider(k, label, mn, mx, st, d) : makeKnob(knobs, k, label, mn, mx, st, d, () => schedule());
-// Presets (built-in = intensity only) and user templates (the full dial state, saved in this browser's localStorage).
+// Presets (built-in = the dials) and user templates (the full dial state, saved in this browser's localStorage).
 const TKEY = 'brcMoireTemplates';
 const loadT = () => { try { return JSON.parse(localStorage.getItem(TKEY)) || {}; } catch { return {}; } };
 const saveT = t => localStorage.setItem(TKEY, JSON.stringify(t));
@@ -147,10 +148,10 @@ $('tfile').onchange = async e => { try { const j = JSON.parse(await e.target.fil
 fillPresets();
 function syncUI(){ for (const k in KN) KN[k].update(); }
 $('preset').addEventListener('change', e => { const v = e.target.value;
-  if (v.startsWith('p:')){ S.intensity = PRESETS[v.slice(2)]; applyIntensity(); }
+  if (v.startsWith('p:')){ for (const k of K) S[k[0]] = k[5]; Object.assign(S, PRESETS[v.slice(2)]); syncUI(); }
   else if (v.startsWith('t:')){ Object.assign(S, loadT()[v.slice(2)]); syncUI(); }
   schedule(); });
-$('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of K) S[k[0]] = k[5]; applyIntensity(); schedule(); };
+$('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of K) S[k[0]] = k[5]; syncUI(); schedule(); };
 $('hold').onmousedown = () => { hold = true; schedule(); }; window.addEventListener('mouseup', () => { if (hold){ hold = false; schedule(); } });
 $('copy').onclick = () => { const f = `--preset ig-moire --stripe-amt ${S.stripeAmt.toFixed(2)} --stripe ${S.stripe} --stripe-angle ${S.stripeAngle} --sharp ${S.stripeSharp} --stripe-wave ${S.stripeWave.toFixed(1)} --beat-amt ${S.beatAmt.toFixed(2)} --beat-period ${S.beatPeriod} --beat-angle ${S.beatAngle} --split ${S.split.toFixed(1)} --wobble ${S.wobble.toFixed(1)} --tear ${S.tear.toFixed(1)} --blur ${S.blur} --grain ${S.grain.toFixed(3)} --seed ${S.seed}`; navigator.clipboard.writeText(f); $('info').textContent = 'copied CLI flags'; };
 addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); $('save').click(); } });
@@ -165,14 +166,14 @@ let ovRaf = 0;
 function scheduleOverlay(){ cancelAnimationFrame(ovRaf); ovRaf = requestAnimationFrame(renderOverlay); }
 function renderOverlay(){
   const c = $('ov'), on = $('appfx').checked;
-  document.body.style.textShadow = on ? `${-S.split*APP_FX*.5}px 0 rgba(255,40,60,.55), ${S.split*APP_FX*.5}px 0 rgba(40,220,255,.55)` : 'none';
+  document.body.style.textShadow = on ? `${-S.split*APP_FX*S.intensity/100*.5}px 0 rgba(255,40,60,.55), ${S.split*APP_FX*S.intensity/100*.5}px 0 rgba(40,220,255,.55)` : 'none';
   c.style.display = on ? 'block' : 'none'; if (!on) return;
   const W = c.width = Math.ceil(innerWidth/2), H = c.height = Math.ceil(innerHeight/2);   // half-res, stretched: cheaper, softer like the posts
   const ctx = c.getContext('2d'), im = ctx.createImageData(W,H), o = im.data, p = S, sc = .5, TAU = Math.PI*2;
   const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180), cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
-  const sAmt = p.stripeAmt*APP_FX, bAmt = p.beatAmt*APP_FX;
+  const fx = APP_FX*p.intensity/100, sAmt = p.stripeAmt*fx, bAmt = p.beatAmt*fx;
   for (let y=0;y<H;y++) for (let x=0;x<W;x++){
-    const wave = p.stripeWave*APP_FX*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
+    const wave = p.stripeWave*fx*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
     const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;
     for (let k=0;k<3;k++){
       let v = (1-sAmt)+sAmt*Math.pow(.5+.5*Math.cos(TAU*(u/(p.stripe*sc)-k/3)),p.stripeSharp)*1.6;
@@ -195,8 +196,8 @@ function render(canvas, W){
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   ctx.drawImage(img,0,0,W,H);
-  if (hold) return;
-  const src = ctx.getImageData(0,0,W,H); let px = src.data;
+  if (hold || S.intensity <= 0) return;
+  const src = ctx.getImageData(0,0,W,H); const dry = new Uint8ClampedArray(src.data); let px = src.data; const mix = S.intensity/100;
   const p = S, sc = W/1179;
   // soft focus: blur is defined at 1179px; at preview size use fewer passes
   for (let i=0;i<Math.round(p.blur * (W<1179? Math.max(W/1179,.5):1));i++) px = boxBlur(px,W,H);
@@ -218,12 +219,12 @@ function render(canvas, W){
         v *= (1-p.stripeAmt)+p.stripeAmt*pulse*1.6;
         if (p.beatPeriod>0 && p.beatAmt>0) v *= (1-p.beatAmt)+p.beatAmt*(.5+.5*Math.cos(TAU*(ub/(p.beatPeriod*sc)-k/3)))*1.6;
         v += (hash(x*7.1+y*13.3+k)-.5)*p.grain;
-        o[i+k] = Math.min(Math.max(v,0),1)*255;
+        o[i+k] = (Math.min(Math.max(v,0),1)*255)*mix + dry[i+k]*(1-mix);
       }
       o[i+3] = 255;
     }
   }
   ctx.putImageData(out,0,0);
 }
-applyIntensity(); syncUI(); scheduleOverlay();
+syncUI(); scheduleOverlay();
 </script></body></html>
