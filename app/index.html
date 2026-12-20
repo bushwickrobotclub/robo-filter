@@ -27,6 +27,7 @@ label span{float:right;color:#fff}
 #bigknob .nm{font-size:13px;color:#fff}
 #bigknob .vl{font-size:15px}
 button,select{width:100%;margin:6px 0;padding:7px;background:#2a2d33;color:#fff;border:1px solid #3a3e46;border-radius:6px;font:inherit}
+#save{background:#7c6cf0;border-color:#9d8cff;font-weight:bold;position:sticky;top:0;z-index:20}
 button:hover{background:#353a43}
 #big{font-size:15px;color:#fff}
 details{margin-top:10px}summary{cursor:pointer;color:#b9bdc6}
@@ -36,12 +37,14 @@ small{color:#8a8f99}
 </style></head><body>
 <div id="side">
  <h1>brc-moire</h1>
+ <button id="save" title="Save the picture at full size (also ⌘S / Ctrl+S)">⤓ save PNG (full size)</button>
  <div id="drop">drop an image here<br><small>or</small><br><input type="file" id="file" accept="image/*"></div>
  <select id="preset"></select>
+ <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
+ <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
  <div id="bigknob" title="100 is the divine light: it can be approached, not reached."></div>
  <details open><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
  <button id="hold">hold to see original</button>
- <button id="save">save PNG (full size)</button>
  <button id="copy">copy settings (CLI flags)</button>
  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> filter the app too (75%)</label>
  <button id="reset">reset</button>
@@ -96,7 +99,7 @@ function makeKnob(host, key, label, mn, mx, st, dflt, onchange){
       el.querySelector('.ar').setAttribute('d', f > .005 ? arc(-135,deg) : '');
       el.querySelector('.ln').setAttribute('transform', `rotate(${deg} 30 30)`);
       el.querySelector('.vl').textContent = (+v).toFixed(dec); el.setAttribute('aria-valuenow', v); } };
-  const set = v => { v = Math.min(Math.max(Math.round(v/st)*st, mn), mx); S[key] = v; k.update(); onchange(v); };
+  const set = v => { v = Math.min(Math.max(Math.round(v/st)*st, mn), mx); S[key] = v; k.update(); markCustom(); onchange(v); };
   let y0 = 0, v0 = 0;
   el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S[key]; el.focus(); e.preventDefault(); });
   el.addEventListener('pointermove', e => { if (!el.hasPointerCapture(e.pointerId)) return; set(v0 + (y0-e.clientY)/(e.shiftKey?900:180)*(mx-mn)); });
@@ -112,19 +115,46 @@ function makeSlider(key, label, mn, mx, st, dflt){
   const l = document.createElement('label'); const dec = st < 1 ? 2 : 0;
   l.innerHTML = `${label} <span></span><input type="range" min="${mn}" max="${mx}" step="${st}">`;
   const inp = l.querySelector('input'), val = l.querySelector('span');
-  inp.addEventListener('input', () => { S[key] = +inp.value; KN[key].update(); schedule(); });
+  inp.addEventListener('input', () => { S[key] = +inp.value; KN[key].update(); markCustom(); schedule(); });
   inp.addEventListener('dblclick', () => { S[key] = dflt; KN[key].update(); schedule(); });
   KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
   $('sliders').appendChild(l);
 }
 for (const [k,label,mn,mx,st,d] of K) SLIDERS.has(k) ? makeSlider(k, label, mn, mx, st, d) : makeKnob(knobs, k, label, mn, mx, st, d, () => schedule());
-for (const n of Object.keys(PRESETS)) { const o = document.createElement('option'); o.textContent = n; $('preset').appendChild(o); }
+// Presets (built-in = intensity only) and user templates (the full dial state, saved in this browser's localStorage).
+const TKEY = 'brcMoireTemplates';
+const loadT = () => { try { return JSON.parse(localStorage.getItem(TKEY)) || {}; } catch { return {}; } };
+const saveT = t => localStorage.setItem(TKEY, JSON.stringify(t));
+function fillPresets(selected){
+  const sel = $('preset'); sel.innerHTML = '';
+  const add = (parent, label, value) => { const o = document.createElement('option'); o.textContent = label; o.value = value; parent.appendChild(o); };
+  add(sel, '(custom)', 'custom');
+  const g1 = document.createElement('optgroup'); g1.label = 'presets'; for (const n of Object.keys(PRESETS)) add(g1, n, 'p:'+n); sel.appendChild(g1);
+  const t = loadT(), names = Object.keys(t);
+  if (names.length){ const g2 = document.createElement('optgroup'); g2.label = 'my templates'; for (const n of names) add(g2, n, 't:'+n); sel.appendChild(g2); }
+  sel.value = selected || 'p:ig-moire';
+}
+function markCustom(){ $('preset').value = 'custom'; }
+$('tsave').onclick = () => {
+  const name = (prompt('Name this template:') || '').trim(); if (!name) return;
+  const t = loadT(); t[name] = {...S}; saveT(t); fillPresets('t:'+name); $('info').textContent = `saved template "${name}"`;
+};
+$('tdel').onclick = () => { const v = $('preset').value; if (!v.startsWith('t:')) { $('info').textContent = 'select one of your templates to delete it'; return; }
+  const n = v.slice(2); if (!confirm(`Delete template "${n}"?`)) return; const t = loadT(); delete t[n]; saveT(t); fillPresets('custom'); };
+$('texp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(loadT(), null, 2)], {type:'application/json'})); a.download = 'brc-moire-templates.json'; a.click(); };
+$('timp').onclick = () => $('tfile').click();
+$('tfile').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); saveT({...loadT(), ...j}); fillPresets('custom'); $('info').textContent = `imported ${Object.keys(j).length} template(s)`; } catch { $('info').textContent = 'could not read that file'; } e.target.value = ''; };
+fillPresets();
 function syncUI(){ for (const k in KN) KN[k].update(); }
-$('preset').addEventListener('change', e => { S.intensity = PRESETS[e.target.value]; applyIntensity(); schedule(); });
-$('reset').onclick = () => { S.intensity = INT_DEFAULT; for (const k of K) S[k[0]] = k[5]; applyIntensity(); schedule(); };
+$('preset').addEventListener('change', e => { const v = e.target.value;
+  if (v.startsWith('p:')){ S.intensity = PRESETS[v.slice(2)]; applyIntensity(); }
+  else if (v.startsWith('t:')){ Object.assign(S, loadT()[v.slice(2)]); syncUI(); }
+  schedule(); });
+$('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of K) S[k[0]] = k[5]; applyIntensity(); schedule(); };
 $('hold').onmousedown = () => { hold = true; schedule(); }; window.addEventListener('mouseup', () => { if (hold){ hold = false; schedule(); } });
 $('copy').onclick = () => { const f = `--preset ig-moire --stripe-amt ${S.stripeAmt.toFixed(2)} --stripe ${S.stripe} --stripe-angle ${S.stripeAngle} --sharp ${S.stripeSharp} --stripe-wave ${S.stripeWave.toFixed(1)} --beat-amt ${S.beatAmt.toFixed(2)} --beat-period ${S.beatPeriod} --beat-angle ${S.beatAngle} --split ${S.split.toFixed(1)} --wobble ${S.wobble.toFixed(1)} --tear ${S.tear.toFixed(1)} --blur ${S.blur} --grain ${S.grain.toFixed(3)} --seed ${S.seed}`; navigator.clipboard.writeText(f); $('info').textContent = 'copied CLI flags'; };
-$('save').onclick = () => { if (!img) return; const c = document.createElement('canvas'); render(c, img.width); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (img.name||'image').replace(/\.[^.]+$/,'') + '-moire.png'; a.click(); }); };
+addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); $('save').click(); } });
+$('save').onclick = () => { if (!img){ $('info').textContent = 'drop an image first'; return; } const c = document.createElement('canvas'); render(c, img.width); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (img.name||'image').replace(/\.[^.]+$/,'') + '-moire.png'; a.click(); }); };
 function load(file){ const im = new Image(); im.onload = () => { img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); }; im.src = URL.createObjectURL(file); }
 $('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
 const dr = $('drop'); dr.ondragover = e => { e.preventDefault(); dr.classList.add('over'); }; dr.ondragleave = () => dr.classList.remove('over');
