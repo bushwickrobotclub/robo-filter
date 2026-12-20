@@ -7,8 +7,10 @@ body{margin:0;font:14px/1.4 ui-monospace,Menlo,monospace;background:#16181c;colo
 #side{width:330px;padding:14px;overflow:auto;border-right:1px solid #2a2d33;box-sizing:border-box}
 #main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 #ov{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;mix-blend-mode:multiply}
-#c{position:relative;z-index:10}
-canvas{max-width:100%;max-height:calc(100vh - 28px);box-shadow:0 0 0 1px #2a2d33}
+#stage{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:100%}
+#cap{font-size:12px;color:#b9bdc6;letter-spacing:.02em}#cap b{color:#c9bfff}
+#c{position:relative;z-index:10;box-shadow:0 0 0 2px #9d8cff,0 0 24px 2px rgba(157,140,255,.35)}
+canvas{max-width:100%;max-height:calc(100vh - 70px)}
 h1{font-size:15px;margin:0 0 10px}
 label{display:block;margin:8px 0 0;font-size:12px;color:#b9bdc6}
 label span{float:right;color:#fff}
@@ -45,7 +47,7 @@ small{color:#8a8f99}
  <button id="reset">reset</button>
  <small id="info"></small>
 </div>
-<div id="main"><canvas id="c"></canvas></div>
+<div id="main"><div id="stage"><div id="cap"><b>picture: 100% of the filter</b> <span>· the rest of the app wears 75%</span></div><canvas id="c"></canvas></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
@@ -151,7 +153,7 @@ function renderOverlay(){
   }
   ctx.putImageData(im,0,0);
 }
-$('appfx').onchange = scheduleOverlay; addEventListener('resize', scheduleOverlay);
+$('appfx').onchange = () => { $('cap').lastElementChild.style.display = $('appfx').checked ? '' : 'none'; scheduleOverlay(); }; addEventListener('resize', scheduleOverlay);
 function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render($('c'), Math.min(img ? img.width : 0, 800))); scheduleOverlay(); }
 
 // --- the filter (same maths as src/moire.swift crt mode) ---
