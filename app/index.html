@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>brc-moire</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}
+body{margin:0;font:14px/1.4 ui-monospace,Menlo,monospace;background:#16181c;color:#e8e8e8;display:flex;height:100vh}
+#side{width:300px;padding:14px;overflow:auto;border-right:1px solid #2a2d33;box-sizing:border-box}
+#main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+canvas{max-width:100%;max-height:calc(100vh - 28px);box-shadow:0 0 0 1px #2a2d33}
+h1{font-size:15px;margin:0 0 10px}
+label{display:block;margin:8px 0 0;font-size:12px;color:#b9bdc6}
+label span{float:right;color:#fff}
+input[type=range]{width:100%}
+button,select{width:100%;margin:6px 0;padding:7px;background:#2a2d33;color:#fff;border:1px solid #3a3e46;border-radius:6px;font:inherit}
+button:hover{background:#353a43}
+#big{font-size:15px;color:#fff}
+details{margin-top:10px}summary{cursor:pointer;color:#b9bdc6}
+#drop{border:1px dashed #555;padding:10px;text-align:center;color:#9aa;border-radius:6px;margin-bottom:8px}
+#drop.over{border-color:#9d8cff;color:#fff}
+small{color:#8a8f99}
+</style></head><body>
+<div id="side">
+ <h1>brc-moire</h1>
+ <div id="drop">drop an image here<br><small>or</small><br><input type="file" id="file" accept="image/*"></div>
+ <select id="preset"></select>
+ <label id="big" title="100 is the divine light: it can be approached, not reached.">Intensity <span id="v_int"></span>
+  <input type="range" id="intensity" min="0" max="100" step="1"></label>
+ <details open><summary>dial it in</summary><div id="knobs"></div></details>
+ <button id="hold">hold to see original</button>
+ <button id="save">save PNG (full size)</button>
+ <button id="copy">copy settings (CLI flags)</button>
+ <button id="reset">reset</button>
+ <small id="info"></small>
+</div>
+<div id="main"><canvas id="c"></canvas></div>
+<script>
+// Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
+const K = [ // key, label, min, max, step, ig-moire default, intensity-100 value
+ ['stripeAmt','stripe strength',0,1,.01,.30,.85],
+ ['stripe','stripe period px',2,30,.1,5.75,5.75],
+ ['stripeAngle','stripe angle °',-45,45,.5,0,0],
+ ['stripeSharp','stripe sharpness',.5,4,.05,1,1.6],
+ ['stripeWave','stripe ripple px',0,14,.1,4,10],
+ ['beatAmt','beat (2nd grating)',0,.6,.01,.14,.40],
+ ['beatPeriod','beat period px',0,30,.1,11.5,11.5],
+ ['beatAngle','beat angle °',-45,45,.5,3,3],
+ ['split','red/cyan fringe px',0,10,.1,3,7],
+ ['wobble','picture wobble px',0,6,.1,.6,3],
+ ['tear','VHS tear px',0,14,.1,0,8],
+ ['blur','soft focus',0,3,1,1,2],
+ ['grain','grain',0,.15,.005,.03,.08],
+ ['seed','seed',0,50,1,7,7],
+];
+const PRESETS = {'ig-moire':40,'ig-subtle':22,'ig-strong':70,'logo (max)':100,'off':0};
+const INT_DEFAULT = 40;
+const S = {intensity: INT_DEFAULT}; for (const k of K) S[k[0]] = k[5];
+const $ = id => document.getElementById(id);
+let img = null, hold = false, raf = 0;
+
+// intensity maps default(@40) -> max(@100); below 40 fades to zero effect. Period/angle/seed knobs stay as you set them.
+const FIXED = new Set(['stripe','stripeAngle','beatPeriod','beatAngle','seed']);
+function byIntensity(t, def, max){ const u = t/100; return u <= .4 ? def*(u/.4) : def + (max-def)*((u-.4)/.6); }
+function applyIntensity(){ for (const [k,,,,,d,m] of K) if (!FIXED.has(k)) S[k] = byIntensity(S.intensity,d,m); S.blur = Math.round(S.blur); if (S.intensity>0 && S.stripeSharp<1) S.stripeSharp = 1; syncUI(); }
+
+// UI
+const knobs = $('knobs');
+for (const [k,label,mn,mx,st] of K){
+  const l = document.createElement('label'); l.innerHTML = `${label} <span id="v_${k}"></span><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}">`;
+  knobs.appendChild(l);
+  l.querySelector('input').addEventListener('input', e => { S[k] = +e.target.value; syncUI(false); schedule(); });
+}
+for (const n of Object.keys(PRESETS)) { const o = document.createElement('option'); o.textContent = n; $('preset').appendChild(o); }
+function syncUI(setSliders = true){
+  $('v_int').textContent = S.intensity; $('intensity').value = S.intensity;
+  for (const [k] of K){ $('v_'+k).textContent = (+S[k]).toFixed(k==='blur'||k==='seed'?0:2); if (setSliders) $('r_'+k).value = S[k]; }
+}
+$('intensity').addEventListener('input', e => { S.intensity = +e.target.value; applyIntensity(); schedule(); });
+$('preset').addEventListener('change', e => { S.intensity = PRESETS[e.target.value]; applyIntensity(); schedule(); });
+$('reset').onclick = () => { S.intensity = INT_DEFAULT; for (const k of K) S[k[0]] = k[5]; applyIntensity(); schedule(); };
+$('hold').onmousedown = () => { hold = true; schedule(); }; window.addEventListener('mouseup', () => { if (hold){ hold = false; schedule(); } });
+$('copy').onclick = () => { const f = `--preset ig-moire --stripe-amt ${S.stripeAmt.toFixed(2)} --stripe ${S.stripe} --stripe-angle ${S.stripeAngle} --sharp ${S.stripeSharp} --stripe-wave ${S.stripeWave.toFixed(1)} --beat-amt ${S.beatAmt.toFixed(2)} --beat-period ${S.beatPeriod} --beat-angle ${S.beatAngle} --split ${S.split.toFixed(1)} --wobble ${S.wobble.toFixed(1)} --tear ${S.tear.toFixed(1)} --blur ${S.blur} --grain ${S.grain.toFixed(3)} --seed ${S.seed}`; navigator.clipboard.writeText(f); $('info').textContent = 'copied CLI flags'; };
+$('save').onclick = () => { if (!img) return; const c = document.createElement('canvas'); render(c, img.width); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (img.name||'image').replace(/\.[^.]+$/,'') + '-moire.png'; a.click(); }); };
+function load(file){ const im = new Image(); im.onload = () => { img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); }; im.src = URL.createObjectURL(file); }
+$('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
+const dr = $('drop'); dr.ondragover = e => { e.preventDefault(); dr.classList.add('over'); }; dr.ondragleave = () => dr.classList.remove('over');
+document.body.ondragover = e => e.preventDefault();
+document.body.ondrop = e => { e.preventDefault(); dr.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) load(f); };
+function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render($('c'), Math.min(img ? img.width : 0, 800))); }
+
+// --- the filter (same maths as src/moire.swift crt mode) ---
+function hash(n){ const v = Math.sin(n*12.9898)*43758.5453; return v - Math.floor(v); }
+function boxBlur(d,w,h){ const o = new Uint8ClampedArray(d); for (let y=0;y<h;y++) for (let x=0;x<w;x++) for (let k=0;k<3;k++){ let s=0,n=0; for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if (xx>=0&&xx<w&&yy>=0&&yy<h){ s+=d[(yy*w+xx)*4+k]; n++; } } o[(y*w+x)*4+k]=s/n; } return o; }
+function render(canvas, W){
+  if (!img) return;
+  const H = Math.round(img.height*W/img.width);
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(img,0,0,W,H);
+  if (hold) return;
+  const src = ctx.getImageData(0,0,W,H); let px = src.data;
+  const p = S, sc = W/1179;
+  // soft focus: blur is defined at 1179px; at preview size use fewer passes
+  for (let i=0;i<Math.round(p.blur * (W<1179? Math.max(W/1179,.5):1));i++) px = boxBlur(px,W,H);
+  const out = ctx.createImageData(W,H), o = out.data;
+  const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180);
+  const cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
+  const TAU = Math.PI*2;
+  for (let y=0;y<H;y++){
+    let shift = p.wobble*sc*(Math.sin(TAU*y/(30*sc)+p.seed)+.5*Math.sin(TAU*y/(30*sc*.37)+2*p.seed));
+    if (p.tear>0 && hash(Math.floor(y/3)+p.seed)>.97) shift += (hash(y+1)-.5)*2*p.tear*sc;
+    for (let x=0;x<W;x++){
+      const wave = p.stripeWave*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
+      const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;
+      for (let k=0;k<3;k++){
+        let sx = x+shift+(1-k)*p.split*sc; sx = Math.min(Math.max(sx,0),W-1);
+        const x0 = sx|0, x1 = Math.min(x0+1,W-1), f = sx-x0;
+        let v = (px[(y*W+x0)*4+k]*(1-f)+px[(y*W+x1)*4+k]*f)/255;
+        const pulse = Math.pow(.5+.5*Math.cos(TAU*(u/(p.stripe*sc)-k/3)), p.stripeSharp);
+        v *= (1-p.stripeAmt)+p.stripeAmt*pulse*1.6;
+        if (p.beatPeriod>0 && p.beatAmt>0) v *= (1-p.beatAmt)+p.beatAmt*(.5+.5*Math.cos(TAU*(ub/(p.beatPeriod*sc)-k/3)))*1.6;
+        v += (hash(x*7.1+y*13.3+k)-.5)*p.grain;
+        o[i+k] = Math.min(Math.max(v,0),1)*255;
+      }
+      o[i+3] = 255;
+    }
+  }
+  ctx.putImageData(out,0,0);
+}
+applyIntensity(); syncUI();
+</script></body></html>
