@@ -6,6 +6,8 @@
 body{margin:0;font:14px/1.4 ui-monospace,Menlo,monospace;background:#16181c;color:#e8e8e8;display:flex;height:100vh}
 #side{width:330px;padding:14px;overflow:auto;border-right:1px solid #2a2d33;box-sizing:border-box}
 #main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+#ov{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;mix-blend-mode:multiply}
+#c{position:relative;z-index:10}
 canvas{max-width:100%;max-height:calc(100vh - 28px);box-shadow:0 0 0 1px #2a2d33}
 h1{font-size:15px;margin:0 0 10px}
 label{display:block;margin:8px 0 0;font-size:12px;color:#b9bdc6}
@@ -39,10 +41,12 @@ small{color:#8a8f99}
  <button id="hold">hold to see original</button>
  <button id="save">save PNG (full size)</button>
  <button id="copy">copy settings (CLI flags)</button>
+ <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> filter the app too (75%)</label>
  <button id="reset">reset</button>
  <small id="info"></small>
 </div>
 <div id="main"><canvas id="c"></canvas></div>
+<canvas id="ov" aria-hidden="true"></canvas>
 <script>
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
 const K = [ // key, label, min, max, step, ig-moire default, intensity-100 value
@@ -124,7 +128,31 @@ $('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
 const dr = $('drop'); dr.ondragover = e => { e.preventDefault(); dr.classList.add('over'); }; dr.ondragleave = () => dr.classList.remove('over');
 document.body.ondragover = e => e.preventDefault();
 document.body.ondrop = e => { e.preventDefault(); dr.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) load(f); };
-function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render($('c'), Math.min(img ? img.width : 0, 800))); }
+const APP_FX = .75;   // the app itself wears 75% of the current filter (preview image is exempt so it stays honest)
+let ovRaf = 0;
+function scheduleOverlay(){ cancelAnimationFrame(ovRaf); ovRaf = requestAnimationFrame(renderOverlay); }
+function renderOverlay(){
+  const c = $('ov'), on = $('appfx').checked;
+  document.body.style.textShadow = on ? `${-S.split*APP_FX*.5}px 0 rgba(255,40,60,.55), ${S.split*APP_FX*.5}px 0 rgba(40,220,255,.55)` : 'none';
+  c.style.display = on ? 'block' : 'none'; if (!on) return;
+  const W = c.width = Math.ceil(innerWidth/2), H = c.height = Math.ceil(innerHeight/2);   // half-res, stretched: cheaper, softer like the posts
+  const ctx = c.getContext('2d'), im = ctx.createImageData(W,H), o = im.data, p = S, sc = .5, TAU = Math.PI*2;
+  const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180), cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
+  const sAmt = p.stripeAmt*APP_FX, bAmt = p.beatAmt*APP_FX;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const wave = p.stripeWave*APP_FX*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
+    const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;
+    for (let k=0;k<3;k++){
+      let v = (1-sAmt)+sAmt*Math.pow(.5+.5*Math.cos(TAU*(u/(p.stripe*sc)-k/3)),p.stripeSharp)*1.6;
+      if (p.beatPeriod>0) v *= (1-bAmt)+bAmt*(.5+.5*Math.cos(TAU*(ub/(p.beatPeriod*sc)-k/3)))*1.6;
+      o[i+k] = Math.min(v,1)*255;
+    }
+    o[i+3] = 255;
+  }
+  ctx.putImageData(im,0,0);
+}
+$('appfx').onchange = scheduleOverlay; addEventListener('resize', scheduleOverlay);
+function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render($('c'), Math.min(img ? img.width : 0, 800))); scheduleOverlay(); }
 
 // --- the filter (same maths as src/moire.swift crt mode) ---
 function hash(n){ const v = Math.sin(n*12.9898)*43758.5453; return v - Math.floor(v); }
@@ -165,5 +193,5 @@ function render(canvas, W){
   }
   ctx.putImageData(out,0,0);
 }
-applyIntensity(); syncUI();
+applyIntensity(); syncUI(); scheduleOverlay();
 </script></body></html>
