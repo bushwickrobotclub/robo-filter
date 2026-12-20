@@ -1,6 +1,11 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.4] - 2026-12-20
+- Spanish pages carry a visible translation note, as the club site's gate now requires: "traducción hecha por Claude (una IA); todavía sin revisar por una persona." (one `<p class="tr-note">` in the footer, plus its small stylesheet in the head). Set `_translation` to `"human"` in `src/i18n/es.json` when a person has reviewed the Spanish and the note becomes "traducción revisada por una persona." English pages have none.
+- Upload dialog: the picture preview is at most 40% of the screen height, so the buttons are on screen on a landscape phone.
+- Tests: real touch-swipe gestures (a swipe over a dial's label scrolls, on the dial graphic it does not), the translation note (exactly one on Spanish pages, none on English), and the landscape dialog.
+
 ## [0.9.3] - 2026-12-20
 - Phones: the dials no longer block touch scrolling. Only the dial graphic captures a drag (`touch-action:none` moved from the whole dial cell to its svg), so a swipe over the dial grid scrolls the page; dragging a dial still turns it. (rebbe pass 2, must)
 - The upload and save dialogs fit short screens (landscape phones): the card is at most 90% of the viewport height and scrolls inside instead of being cut off.

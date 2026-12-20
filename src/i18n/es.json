@@ -97,5 +97,8 @@
  "p_ig_moire": "ig-moire",
  "p_ig_subtle": "ig-sutil",
  "p_ig_strong": "ig-fuerte",
- "p_logo_max": "logo (máx.)"
+ "p_logo_max": "logo (máx.)",
+ "_translation": "claude",
+ "_tr_note_claude": "traducción hecha por Claude (una IA); todavía sin revisar por una persona.",
+ "_tr_note_human": "traducción revisada por una persona."
 }

@@ -54,6 +54,30 @@ for (const [file, lang, variant] of PAGES) {
   ok(dlg === (lang === 'en' ? en : es).save_dlg, `${tag}: save dialog title is "${dlg}"`);
   ok(await p.evaluate(() => document.querySelectorAll('#knobs .knob, #mknobs .knob').length) >= 13, `${tag}: dials built`);
   await ctx.close();
+  // translation note: exactly one on every Spanish page (the club gate's rule), none on the English pages
+  const notes = html.match(/<p class="tr-note">[^<]*<\/p>/g) || [];
+  const want = lang === 'es' ? `<p class="tr-note">${es._translation === 'human' ? es._tr_note_human : es._tr_note_claude}</p>` : null;
+  ok(lang === 'es' ? notes.length === 1 && notes[0] === want : notes.length === 0, `${tag}: translation note ${lang === 'es' ? 'present once, exact text' : 'absent'}`);
+  // real touch gestures on a phone: a swipe over a dial's label scrolls the page, a swipe on the dial graphic does not
+  { const tc = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); const tp = await tc.newPage();
+    await tp.goto(pathToFileURL(join(root, file)).href); await tp.waitForTimeout(100);
+    await tp.evaluate(() => document.querySelectorAll('#right details').forEach(d => d.open = true));
+    const cdp = await tc.newCDPSession(tp);
+    const where = async sel => tp.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+    const swipe = async ([x, y]) => { const y0 = await tp.evaluate(() => scrollY); await cdp.send('Input.synthesizeScrollGesture', { x, y, yDistance: -150, gestureSourceType: 'touch', speed: 600 }); await tp.waitForTimeout(300); return (await tp.evaluate(() => scrollY)) - y0; };
+    const onLabel = await swipe(await where('#knobs .knob .nm'));
+    ok(onLabel > 40, `${tag}: touch swipe over a dial's label scrolls the page (${onLabel}px)`);
+    const onDial = await swipe(await where('#knobs .knob svg'));
+    ok(Math.abs(onDial) < 5, `${tag}: touch swipe on the dial graphic does not scroll (${onDial}px)`);
+    await tc.close(); }
+  // a landscape phone (740x360): the upload dialog's buttons must be on screen when it opens (rebbe pass 3 should)
+  { const lc = await b.newContext({ viewport: { width: 740, height: 360 } }); const lp = await lc.newPage();
+    await lp.goto(pathToFileURL(join(root, file)).href); await lp.waitForTimeout(100);
+    const r = await lp.evaluate(async () => { const c = document.createElement('canvas'); c.width = 400; c.height = 600; c.getContext('2d').fillRect(0, 0, 400, 600);
+      const t = document.getElementById('mthumb'); t.src = c.toDataURL(); await new Promise(res => t.onload = res); document.getElementById('modal').hidden = false;
+      const ok = document.getElementById('mok').getBoundingClientRect(); return { bottom: ok.bottom, vh: innerHeight }; });
+    ok(r.bottom <= r.vh, `${tag}: upload dialog buttons are on screen on a 740x360 landscape phone (bottom ${Math.round(r.bottom)} <= ${r.vh})`);
+    await lc.close(); }
   // layout: phone widths must not overflow or clip (the club's ship-check a11y pass), and the apps menu shares the nav baseline
   for (const [w, h] of [[360, 740], [390, 844], [1280, 800]]) {
     const c2 = await b.newContext({ viewport: { width: w, height: h } }); const q = await c2.newPage();

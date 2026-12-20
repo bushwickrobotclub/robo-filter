@@ -41,6 +41,17 @@ const FONTS = `<style>
 @font-face{font-family:"Courier Prime";src:url(/fonts/CourierPrime-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Courier Prime";src:url(/fonts/CourierPrime-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
 </style>`;
+// Spanish pages carry a visible translation note (the club gate requires exactly one of the two lines on every /es/ page and none on /en/)
+const TR_CSS = `<style>
+.tr-note{margin-top:2.5rem;font-size:.85rem;color:#47598A}
+@media (prefers-color-scheme:dark){.tr-note{color:#BDD0F0}}
+</style>`;
+const trNote = l => {
+  if (l !== 'es') return '';
+  const s = strings.es, kind = s._translation;
+  if (kind !== 'claude' && kind !== 'human') throw new Error('es.json _translation must be "claude" or "human"');
+  return `<p class="tr-note">${esc(kind === 'human' ? s._tr_note_human : s._tr_note_claude)}</p>`;
+};
 const ICON = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%231D52BE'/%3E%3C/svg%3E">`;
 const DESC = { en: 'A small tool that gives photos the look of the Bushwick Robot Club posts. It runs in your browser: nothing you load is uploaded.',
                es: 'Una herramienta pequeña que da a las fotos el aspecto de las publicaciones del Bushwick Robot Club. Funciona en tu navegador: nada de lo que cargues se sube.' };
@@ -63,6 +74,7 @@ const clubHead = l => `
 <meta name="theme-color" content="#3A5078" media="(prefers-color-scheme: dark)">
 ${ICON}
 ${APPS_CSS}
+${l === 'es' ? TR_CSS : ''}
 ${FONTS}
 `;
 
@@ -81,7 +93,7 @@ ${ICON}
 function render(l, variant) {
   const T = strings[l], club = variant === 'club';
   const dict = Object.fromEntries(Object.entries(T).filter(([k]) => !k.startsWith('_')));
-  const footer = `<footer><a href="${SOURCE}">${esc(SRC[l])}</a> · ${esc(FOOT[l])}</footer>`;
+  const footer = `<footer><a href="${SOURCE}">${esc(SRC[l])}</a> · ${esc(FOOT[l])}${trNote(l)}</footer>`;
   const vars = { lang: l, version, head_extra: club ? clubHead(l) : mirrorHead(l), top: club ? CLUB_TOP[l] : MIRROR_TOP[l], footer,
     apps_script: club ? APPS_SCRIPT : '',
     // JSON for a <script>: keep "</script>" and "<!--" from ending it early
