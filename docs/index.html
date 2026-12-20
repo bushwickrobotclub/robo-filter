@@ -41,8 +41,6 @@ button,select{width:100%;margin:6px 0;padding:7px;background:#2a2d33;color:#fff;
 button:hover{background:#353a43}
 #big{font-size:15px;color:#fff}
 details{margin-top:10px}summary{cursor:pointer;color:#b9bdc6}
-#drop{margin-top:14px;border:1px dashed #555;padding:10px;text-align:center;color:#9aa;border-radius:6px;margin-bottom:8px}
-#drop.over{border-color:#9d8cff;color:#fff}
 small{color:#8a8f99}
 </style></head><body>
 <div id="side">
@@ -64,7 +62,7 @@ small{color:#8a8f99}
  <details open><summary>infinite mirror <small>(recursion 0 to ∞, logarithmic)</small></summary><div id="mknobs" class="kgrid"></div></details>
  <details open><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
 <div style="flex:1"></div>
- <div id="drop">drop an image here (or anywhere)<input type="file" id="file" accept="image/*" hidden></div>
+ <input type="file" id="file" accept="image/*" hidden>
 </div>
 <div id="dragHint" hidden>drop to load an image</div>
 <div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
@@ -194,12 +192,12 @@ function load(file){ const im = new Image(); im.onload = () => { img = im; im.na
 $('upload').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) askLoad(f); };
 // Dropping anywhere asks first (modal), so a stray drag can't replace your work.
-const dr = $('drop'); let dragDepth = 0;
+let dragDepth = 0;
 const hint = $('dragHint');
-addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ dragDepth++; hint.hidden = false; dr.classList.add('over'); } });
-addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth-1); if (!dragDepth){ hint.hidden = true; dr.classList.remove('over'); } });
+addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ dragDepth++; hint.hidden = false; } });
+addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth-1); if (!dragDepth){ hint.hidden = true; } });
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; hint.hidden = true; dr.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) askLoad(f); });
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; hint.hidden = true; const f = e.dataTransfer.files[0]; if (f) askLoad(f); });
 let pending = null, lastFocus = null;
 function askLoad(f){
   if (!f.type.startsWith('image/')){ $('info').textContent = `"${f.name}" isn't an image`; return; }

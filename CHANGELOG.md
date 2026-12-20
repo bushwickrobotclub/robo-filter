@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.4.1] - 2026-12-20
+- Removed the bottom-right drop box: there are now exactly two ways in, the upload button and dropping anywhere on the page (both ask first).
+
 ## [0.4.0] - 2026-12-20
 - Dropping an image anywhere, or using the upload button, now asks first: a confirmation dialog with a preview, filename and size (Enter = use it, Esc = cancel). A "drop to load an image" hint shows while dragging. Non-image files are refused.
 
