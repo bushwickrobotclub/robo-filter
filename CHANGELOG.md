@@ -1,6 +1,10 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.7.0] - 2026-12-20
+- New: "scramble dials" randomizes every dial and slider (moiré and mirror) except Intensity, which stays put. Shift-click = gentle nudge instead. Undo button restores the last state. Ranges are limited to sane values.
+- Save location: in browsers that support it (Chrome, Edge) Save opens a real save-as picker so you choose the folder and name. Firefox and Safari can't do that from a web page, so the save dialog explains where the file goes and how to make Firefox ask each time.
+
 ## [0.6.0] - 2026-12-20
 - Dial values are editable: a text box under each continuous knob (type a number, Enter; decimals round to the knob's precision, comma decimals work, junk is ignored, Esc reverts) and a dropdown under each graduated knob (stripe angle, soft focus, recursion: off, 1, 2, 3, 5, 10, 20, 50, ∞).
 
