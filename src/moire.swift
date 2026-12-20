@@ -36,7 +36,16 @@ struct Params {
     var tear = 0.0          // occasional rows displaced further (VHS tear), px
     var grain = 0.03
     var seed = 7.0
-    var blur = 0            // soft focus passes (3x3 box) before the effect
+    var blur = 1            // soft focus passes (3x3 box) before the effect (app default 1)
+    var intensity = 75.0    // dry/wet 0..100: mix of filtered over the (mirrored) original; app default 75
+    // infinite mirror (recursion), same knobs as the app. recursion 0 = off, inf = until sub-pixel
+    var recursion = 0.0
+    var mScale = 0.7
+    var mAngle = 8.0
+    var mCurve = 0.08
+    var mCurveDir = 45.0
+    var mFade = 0.12
+    var mFrame = 0.35
 }
 
 let presets: [String: (inout Params) -> Void] = [
@@ -49,6 +58,7 @@ let presets: [String: (inout Params) -> Void] = [
     "ig-strong":   { $0.mode = "crt"; $0.stripeAmt = 0.75; $0.wobble = 2; $0.stripeWave = 6; $0.tear = 5; $0.split = 3 },
     "ig-subtle":   { $0.mode = "crt"; $0.stripeAmt = 0.35; $0.wobble = 0.8; $0.beatAmt = 0.1; $0.split = 1.2 },
     "ig-diag":     { $0.mode = "crt"; $0.stripeAngle = 25; $0.beatAngle = 29; $0.beatAmt = 0.3 },
+    "logo-max":    { $0.mode = "crt"; $0.stripeAmt = 0.85; $0.stripeSharp = 1.6; $0.stripeWave = 10; $0.beatAmt = 0.4; $0.split = 7; $0.wobble = 3; $0.tear = 8; $0.blur = 2; $0.grain = 0.08 },
     "duotone":     { $0.mode = "screen"; $0.color = "duotone"; $0.ink = [0.15, 0.1, 0.45]; $0.paper = [0.98, 0.93, 0.85] },
 ]
 
@@ -59,7 +69,7 @@ func load(_ path: String) -> (w: Int, h: Int, px: [UInt8])? {
 }
 func render(_ img: CGImage, maxW: Int = 0) -> (w: Int, h: Int, px: [UInt8])? {
     var w = img.width, h = img.height
-    if maxW > 0 && w > maxW { h = h * maxW / w; w = maxW }
+    if maxW > 0 && w > maxW { h = Int((Double(h) * Double(maxW) / Double(w)).rounded()); w = maxW }
     var px = [UInt8](repeating: 0, count: w * h * 4)
     let cs = CGColorSpace(name: CGColorSpace.sRGB)!
     guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
@@ -193,11 +203,48 @@ func process(_ im: (w: Int, h: Int, px: [UInt8]), _ p: Params) -> [UInt8] {
     return out
 }
 
+// Infinite mirror: the picture nested in itself, each copy scaled/rotated/drifted from the last (same maths as the app).
+func mirror(_ im: (w: Int, h: Int, px: [UInt8]), _ p: Params) -> [UInt8] {
+    var n = p.recursion
+    if n < 1 { return im.px }
+    let W = Double(im.w), H = Double(im.h)
+    n = min(n, (log(1 / max(W, H)) / log(p.mScale)).rounded(.up) + 1)
+    let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+    func ctxFrom(_ px: inout [UInt8]) -> CGContext { CGContext(data: &px, width: im.w, height: im.h, bitsPerComponent: 8, bytesPerRow: im.w * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)! }
+    var basePx = im.px
+    let base = ctxFrom(&basePx).makeImage()!
+    var cur = base
+    var outPx = [UInt8](repeating: 0, count: im.w * im.h * 4)
+    let ang = p.mAngle * .pi / 180, dir = p.mCurveDir * .pi / 180
+    let dx = p.mCurve * W * cos(dir), dy = p.mCurve * H * sin(dir), s = p.mScale, k = 1 / s
+    for _ in 0..<Int(n) {
+        outPx = [UInt8](repeating: 0, count: im.w * im.h * 4)
+        let c = ctxFrom(&outPx)
+        c.draw(base, in: CGRect(x: 0, y: 0, width: W, height: H))
+        c.saveGState()
+        c.translateBy(x: W / 2 + dx, y: H / 2 - dy)   // app is y-down, CoreGraphics y-up
+        c.rotate(by: -ang); c.scaleBy(x: s, y: s)
+        c.setAlpha(1 - p.mFade)
+        c.draw(cur, in: CGRect(x: -W / 2, y: -H / 2, width: W, height: H))
+        if p.mFrame > 0 {
+            c.setAlpha(p.mFrame); c.setLineWidth(max(2, W * 0.012) * k); c.setStrokeColor(CGColor(red: 5/255, green: 6/255, blue: 10/255, alpha: 1))
+            c.stroke(CGRect(x: -W / 2, y: -H / 2, width: W, height: H))
+            c.setAlpha(p.mFrame * 0.55); c.setLineWidth(max(1, W * 0.003) * k); c.setStrokeColor(CGColor(red: 201/255, green: 191/255, blue: 255/255, alpha: 1))
+            c.stroke(CGRect(x: -W / 2 + W * 0.006 * k, y: -H / 2 + W * 0.006 * k, width: W - W * 0.012 * k, height: H - W * 0.012 * k))
+        }
+        c.restoreGState()
+        cur = c.makeImage()!
+    }
+    return outPx
+}
+
 func usage() -> Never {
     print("""
     moire <in.jpg|dir> <out.png|dir> [--preset NAME] [--period N] [--angle D] [--period2 N] [--angle2 D]
           [--halftone 0..1] [--duty 0..1] [--contrast N] [--color mono|duotone|rgb|keep] [--warp N]
           [--blend 0..1] [--width PX] [--mode crt|screen]
+          [--intensity 0..100]  dry/wet mix of the filter over the original (default 75)
+          mirror: [--recursion N|inf] [--mirror-scale 0.3..0.95] [--mirror-angle D] [--mirror-curve 0..0.4] [--mirror-curve-dir D] [--mirror-fade 0..0.9] [--mirror-frame 0..1]
           crt: [--stripe PX] [--stripe-angle D] [--stripe-amt 0..1] [--sharp N] [--beat-period PX] [--beat-amt 0..1]
                [--beat-angle D] [--split PX] [--wobble PX] [--wobble-len ROWS] [--tear PX] [--grain N] [--seed N]
           (default mode is crt = the look of the club's IG posts; screen = halftone line screens)
@@ -243,6 +290,14 @@ while i < args.count {
     case "--tear": p.tear = Double(v) ?? p.tear
     case "--grain": p.grain = Double(v) ?? p.grain
     case "--blur": p.blur = Int(v) ?? p.blur
+    case "--intensity": p.intensity = Double(v) ?? p.intensity
+    case "--recursion": p.recursion = v == "inf" ? .infinity : (Double(v) ?? p.recursion)
+    case "--mirror-scale": p.mScale = Double(v) ?? p.mScale
+    case "--mirror-angle": p.mAngle = Double(v) ?? p.mAngle
+    case "--mirror-curve": p.mCurve = Double(v) ?? p.mCurve
+    case "--mirror-curve-dir": p.mCurveDir = Double(v) ?? p.mCurveDir
+    case "--mirror-fade": p.mFade = Double(v) ?? p.mFade
+    case "--mirror-frame": p.mFrame = Double(v) ?? p.mFrame
     case "--seed": p.seed = Double(v) ?? p.seed
     case "--width": p.maxWidth = Int(v) ?? p.maxWidth
     default: usage()
@@ -261,6 +316,11 @@ if isDir.boolValue {
 for (src, dst) in files {
     guard let s = CGImageSourceCreateWithURL(URL(fileURLWithPath: src) as CFURL, nil),
           let cg = CGImageSourceCreateImageAtIndex(s, 0, nil), let im = render(cg, maxW: p.maxWidth) else { print("skip \(src)"); continue }
-    save(im.w, im.h, process(im, p), dst)
+    let dry = mirror(im, p)
+    let src2 = (w: im.w, h: im.h, px: dry)
+    let wet = process(src2, p), m = max(0, min(1, p.intensity / 100))
+    var outPx = wet
+    if m < 1 { for i in 0..<outPx.count where i % 4 != 3 { outPx[i] = UInt8((Double(wet[i]) * m + Double(dry[i]) * (1 - m)).rounded()) } }
+    save(im.w, im.h, outPx, dst)
     print("ok \(dst)")
 }

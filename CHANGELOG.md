@@ -1,6 +1,12 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.8.0] - 2026-12-20
+- CLI caught up with the app: dry/wet `--intensity`, the infinite mirror (`--recursion N|inf`, `--mirror-scale/-angle/-curve/-curve-dir/-fade/-frame`), `logo-max` preset, soft focus on by default like the app.
+- "Copy settings" now copies a complete `bin/moire` command (intensity and mirror included).
+- Output height rounds like the app's, so sizes match.
+- Staleness guards: `check.sh`, CLI-vs-app pixel parity test (mean difference about 1/255), encoder tests, a pre-commit hook requiring a CHANGELOG entry, and release.sh runs the full checks.
+
 ## [0.7.0] - 2026-12-20
 - New: "scramble dials" randomizes every dial and slider (moiré and mirror) except Intensity, which stays put. Shift-click = gentle nudge instead. Undo button restores the last state. Ranges are limited to sane values.
 - Save location: in browsers that support it (Chrome, Edge) Save opens a real save-as picker so you choose the folder and name. Firefox and Safari can't do that from a web page, so the save dialog explains where the file goes and how to make Firefox ask each time.

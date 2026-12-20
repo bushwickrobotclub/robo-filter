@@ -1,14 +1,12 @@
 # robo-filter
-Local replica of the Bushwick Robot Club's Instagram "moiré" look. Swift only, no installs.
-- `./build.sh` → `bin/moire`, `bin/slide`
-- `bin/moire in.jpg out.png --preset ig-moire` (file or whole dir; presets: ig-moire, ig-subtle, ig-strong, ig-diag, + halftone `--mode screen` presets). `bin/moire` with no args lists every knob.
-- `bin/slide "line|line" out.png [size] [left|center]` makes a clean dark text slide.
-- `sheet.sh ig clean mine out.png [x y]` comparison sheet; `cmp.sh` quick crop compare.
-- `data/` (gitignored) holds the IG export media.
 
-## App (the main thing)
-Live: https://bushwickrobotclub.github.io/robo-filter/ (or `open docs/index.html`; one offline file, nothing is uploaded).
-Drag an image in. Dials set the look; **Intensity** is a dry/wet mix between the original and the filtered picture. Presets, save-as-template (kept in your browser; export/import as JSON), hold to compare, save full-size PNG (⌘S), copy settings as CLI flags. Same maths as the Swift CLI.
+A small, local, Instagram-free way to get the Bushwick Robot Club's "moiré" look (RGB-phased stripes, a beat grating, ripple, red/cyan fringe), plus an infinite-mirror recursion effect.
 
-## Versioning
-Semver, version in `VERSION`, `CHANGELOG.md`, tags `vX.Y.Z`. Release: edit CHANGELOG, then `./release.sh X.Y.Z` (bumps app title, commits, tags; push separately).
+- **App (the main thing):** https://bushwickrobotclub.github.io/robo-filter/ or open `docs/index.html`. One offline file, nothing is uploaded.
+- **CLI:** `./build.sh`, then `bin/moire in.jpg out.png [flags]` (file or folder). `bin/moire` with no arguments lists every flag. The app's "copy settings" button gives you the exact command for what's on screen. `bin/slide` makes a clean dark text slide. Swift only, no installs.
+- **What it does / what changed:** see [CHANGELOG.md](CHANGELOG.md). Features are deliberately not duplicated here, so this file can't go stale.
+
+## Staying honest
+- `./check.sh` (fast: version sync) runs in the pre-commit hook; `./check.sh --full` adds the Swift build, encoder round trips and a CLI-vs-app pixel parity test (`test/parity.mjs`, dev-only, needs playwright-core and a Chrome). The parity test builds the CLI command from the app's own "copy settings", so the two cannot drift.
+- Changing `docs/index.html` or `src/*.swift` requires a CHANGELOG entry in the same commit (pre-commit hook; enable with `git config core.hooksPath .githooks`).
+- Semver: `VERSION`, `CHANGELOG.md`, tags `vX.Y.Z`. Release: write the CHANGELOG entry, then `./release.sh X.Y.Z` (bump, full checks, commit, tag; you push).

@@ -233,7 +233,16 @@ $('preset').addEventListener('change', e => { const v = e.target.value;
   schedule(); });
 $('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of [...K, ...M]) S[k[0]] = k[5]; syncUI(); schedule(); };
 $('hold').onmousedown = () => { hold = true; schedule(); }; window.addEventListener('mouseup', () => { if (hold){ hold = false; schedule(); } });
-$('copy').onclick = () => { const f = `--preset ig-moire --stripe-amt ${S.stripeAmt.toFixed(2)} --stripe ${S.stripe} --stripe-angle ${S.stripeAngle} --sharp ${S.stripeSharp} --stripe-wave ${S.stripeWave.toFixed(1)} --beat-amt ${S.beatAmt.toFixed(2)} --beat-period ${S.beatPeriod} --beat-angle ${S.beatAngle} --split ${S.split.toFixed(1)} --wobble ${S.wobble.toFixed(1)} --tear ${S.tear.toFixed(1)} --blur ${S.blur} --grain ${S.grain.toFixed(3)} --seed ${S.seed}`; navigator.clipboard.writeText(f); $('info').textContent = 'copied CLI flags'; };
+// The dials as CLI flags for bin/moire (tested against the app in test/parity.mjs, so this cannot drift).
+function cliFlags(){
+  const f = n => +(+n).toFixed(3), d = depthOf(S.mDepth);
+  const fl = ['--intensity', f(S.intensity), '--stripe-amt', f(S.stripeAmt), '--stripe', f(S.stripe), '--stripe-angle', f(S.stripeAngle), '--sharp', f(S.stripeSharp),
+    '--stripe-wave', f(S.stripeWave), '--beat-amt', f(S.beatAmt), '--beat-period', f(S.beatPeriod), '--beat-angle', f(S.beatAngle), '--split', f(S.split),
+    '--wobble', f(S.wobble), '--tear', f(S.tear), '--blur', Math.round(S.blur), '--grain', f(S.grain), '--seed', f(S.seed)];
+  if (d > 0) fl.push('--recursion', d === Infinity ? 'inf' : d, '--mirror-scale', f(S.mScale), '--mirror-angle', f(S.mAngle), '--mirror-curve', f(S.mCurve), '--mirror-curve-dir', f(S.mCurveDir), '--mirror-fade', f(S.mFade), '--mirror-frame', f(S.mFrame));
+  return fl.map(String);
+}
+$('copy').onclick = () => { navigator.clipboard.writeText('bin/moire in.jpg out.png ' + cliFlags().join(' ')); $('info').textContent = 'copied CLI command'; };
 addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); $('save').click(); } });
 // --- encoders for the hacker-witch formats (PNG/WebP come from the canvas; the rest are written by hand) ---
 const be32 = n => [n>>>24&255, n>>>16&255, n>>>8&255, n&255];
