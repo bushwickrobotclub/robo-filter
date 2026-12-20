@@ -1,4 +1,4 @@
-// brc-moire: local line-screen / halftone / interference ("moiré") filter.
+// robo-filter: local line-screen / halftone / interference ("moiré") filter.
 // No dependencies: Swift + ImageIO/CoreGraphics only. Build: ./build.sh
 import Foundation
 import CoreGraphics

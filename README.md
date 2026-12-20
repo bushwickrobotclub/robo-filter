@@ -9,3 +9,6 @@ Local replica of the Bushwick Robot Club's Instagram "moiré" look. Swift only, 
 ## App (the main thing)
 Live: https://bushwickrobotclub.github.io/robo-filter/ (or `open docs/index.html`; one offline file, nothing is uploaded).
 Drag an image in. Dials set the look; **Intensity** is a dry/wet mix between the original and the filtered picture. Presets, save-as-template (kept in your browser; export/import as JSON), hold to compare, save full-size PNG (⌘S), copy settings as CLI flags. Same maths as the Swift CLI.
+
+## Versioning
+Semver, version in `VERSION`, `CHANGELOG.md`, tags `vX.Y.Z`. Release: edit CHANGELOG, then `./release.sh X.Y.Z` (bumps app title, commits, tags; push separately).
