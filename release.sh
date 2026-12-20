@@ -8,5 +8,7 @@ git rev-parse "v$V" >/dev/null 2>&1 && { echo "v$V exists"; exit 1; }
 echo "$V" > VERSION
 sed -i '' -E "s#<title>robo-filter [0-9.]+</title>#<title>robo-filter $V</title>#; s#(<h1>robo-filter <small>)[0-9.]+(</small>)#\1$V\2#" docs/index.html
 ./check.sh --full || { echo "release aborted: checks failed (the working tree has the version bump; git checkout . to undo)"; exit 1; }
-git commit -qam "release $V" && git tag "v$V" && echo "tagged v$V; push with: git push --follow-tags"
-[ -x .release/post ] && .release/post "$V" || true
+SKIP_CHANGELOG=1 git commit -qam "release $V"   # the version bump itself needs no CHANGELOG entry
+git tag "v$V"
+echo "tagged v$V; push with: git push --follow-tags"
+if [ -x .release/post ]; then .release/post "$V"; fi
