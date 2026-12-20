@@ -15,6 +15,7 @@ html{background:var(--paper);color:var(--ink);font-family:"Courier Prime","Couri
 body{margin:0;height:100dvh;display:flex;flex-direction:column;font-size:14px}
 a{color:var(--blue)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:1.25rem;padding:.9rem 1.25rem .6rem;flex:none}
+.top nav{margin-bottom:0}
 nav{display:flex;gap:1.25rem}
 nav a{display:inline-block;padding:.25rem 0}
 nav.lang{display:block;font-size:.9rem;white-space:nowrap}
@@ -36,7 +37,7 @@ h2{font-size:16px}
 label{display:block;margin:8px 0 0;font-size:12px;color:var(--muted)}
 label span{float:right;color:var(--ink)}
 small{color:var(--muted)}
-details{margin-top:10px}summary{cursor:pointer;color:var(--blue);text-decoration:underline}summary small{text-decoration:none}
+#right details{margin-top:10px}#right summary{cursor:pointer;color:var(--blue);text-decoration:underline}#right summary small{text-decoration:none}
 button,select,input[type=text]{font:inherit;color:var(--ink)}
 button,select{width:100%;margin:6px 0;padding:7px;background:var(--field);border:2px solid var(--line);border-radius:4px}
 button:hover{background:var(--panel)}
@@ -76,6 +77,22 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #bigknob .nm{font-size:13px;color:var(--ink)}
 #bigknob .vl{font-size:15px}
 #hold{touch-action:manipulation}
+
+@media (max-width:760px){
+  body{height:auto;min-height:100dvh}
+  #app{flex-direction:column;border-top:2px solid var(--line);padding:0 12px}
+  #side,#right{display:contents}
+  #side>h1{order:0;margin:12px 0 0}
+  #upload{order:1}#main{order:2;padding:8px 0}#save{order:3}#hold{order:4}#bigknob{order:5}#rowS{order:6}
+  #right>details:nth-of-type(1){order:7}#right>details:nth-of-type(2){order:8}
+  #preset{order:9}#rowT{order:10}#rowE{order:11}#copy{order:12}#side>label{order:13}#reset{order:14}#info{order:15}
+  #side>h1,#info{margin-bottom:6px}
+  #save{height:110px}
+  #c{max-height:none}
+  #stage{max-width:100%}
+  #right>div[style*="flex:1"]{display:none}
+  .top{padding:.7rem 12px .5rem}
+}
 </style></head><body>
 {{top}}
 <div id="app">
@@ -92,10 +109,10 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 <div id="right">
  <button id="upload" class="bigbtn">{{upload}}</button>
  <select id="preset" aria-label="{{preset_aria}}"></select>
- <div style="display:flex;gap:6px"><button id="tsave" title="{{tsave_title}}">{{tsave}}</button><button id="tdel" title="{{tdel_title}}" aria-label="{{tdel_title}}" style="width:44px">✕</button></div>
- <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">{{texp}}</button><button id="timp" style="font-size:11px">{{timp}}</button><input type="file" id="tfile" accept=".json" hidden></div>
+ <div id="rowT" style="display:flex;gap:6px"><button id="tsave" title="{{tsave_title}}">{{tsave}}</button><button id="tdel" title="{{tdel_title}}" aria-label="{{tdel_title}}" style="width:44px">✕</button></div>
+ <div id="rowE" style="display:flex;gap:6px"><button id="texp" style="font-size:11px">{{texp}}</button><button id="timp" style="font-size:11px">{{timp}}</button><input type="file" id="tfile" accept=".json" hidden></div>
  <div id="bigknob" title="{{bigknob_title}}"></div>
- <div style="display:flex;gap:6px"><button id="scramble" title="{{scramble_title}}">{{scramble}}</button><button id="unscramble" title="{{unscramble_title}}" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>{{unscramble}}</button></div>
+ <div id="rowS" style="display:flex;gap:6px"><button id="scramble" title="{{scramble_title}}">{{scramble}}</button><button id="unscramble" title="{{unscramble_title}}" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>{{unscramble}}</button></div>
  <details><summary>{{mirror_sum}} <small>{{mirror_note}}</small></summary><div id="mknobs" class="kgrid"></div></details>
  <details><summary>{{fine_sum}} <small>{{fine_note}}</small></summary><div id="knobs"></div><div id="sliders"></div></details>
 <div style="flex:1"></div>

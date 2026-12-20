@@ -1,6 +1,11 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.1] - 2026-12-20
+- Phone layout (robot 1's ship-check): under 760 px the app is one column (upload, picture, save, show original, intensity, dials, templates, the rest) with no horizontal overflow and no clipped text at 360 and 390 px. Before this the picture column was 28 px wide.
+- Nav: the apps menu now sits on the same line as home/manifesto (the app's details/summary rules were leaking into the club nav; they are scoped to the app now).
+- Tests: `test/pages.mjs` checks overflow, picture width and nav alignment at 360, 390 and 1280 px on all four pages.
+
 ## [0.9.0] - 2026-12-20
 - English and Spanish are peers: one template (`src/template.html`) and two language files (`src/i18n/en.json`, `es.json`); `scripts/build.mjs` writes a page per language. The Spanish is a Claude draft (tú, plain, no gendered words); native-speaker review (Luz) is still owed.
 - Pages for the club site (`dist/en/filter/`, `dist/es/filter/`: club shell, apps dropdown, noindex, canonical/hreflang, lang toggle, exactly as the club's bilingual gate expects) and for the GitHub Pages mirror (`docs/index.html` English, `docs/es/index.html` Spanish).

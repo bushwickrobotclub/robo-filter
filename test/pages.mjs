@@ -48,5 +48,21 @@ for (const [file, lang, variant] of PAGES) {
   ok(dlg === (lang === 'en' ? en : es).save_dlg, `${tag}: save dialog title is "${dlg}"`);
   ok(await p.evaluate(() => document.querySelectorAll('#knobs .knob, #mknobs .knob').length) >= 13, `${tag}: dials built`);
   await ctx.close();
+  // layout: phone widths must not overflow or clip (the club's ship-check a11y pass), and the apps menu shares the nav baseline
+  for (const [w, h] of [[360, 740], [390, 844], [1280, 800]]) {
+    const c2 = await b.newContext({ viewport: { width: w, height: h } }); const q = await c2.newPage();
+    await q.goto(pathToFileURL(join(root, file)).href); await q.waitForTimeout(100);
+    const r = await q.evaluate(() => {
+      const vw = innerWidth, wide = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); if (s.position === 'fixed' || s.display === 'none' || s.visibility === 'hidden') return false;
+        const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > vw + 1 || b.left < -1) && !e.closest('[hidden]'); }).map(e => (e.id || e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().right));
+      const link = document.querySelector('.top nav a'), sum = document.querySelector('.top summary');
+      return { over: document.documentElement.scrollWidth - vw, wide: wide.slice(0, 5), mainW: document.getElementById('main').getBoundingClientRect().width,
+               dy: link && sum ? Math.abs(link.getBoundingClientRect().top - sum.getBoundingClientRect().top) : 0 };
+    });
+    ok(r.over <= 0 && r.wide.length === 0, `${tag} @${w}: no horizontal overflow ${r.over > 0 ? '(+' + r.over + 'px) ' : ''}${r.wide.join(' ')}`);
+    ok(w >= 760 || r.mainW >= w - 40, `${tag} @${w}: the picture column is full width (${Math.round(r.mainW)}px)`);
+    if (variant === 'club') ok(r.dy <= 3, `${tag} @${w}: apps menu on the same line as home (${r.dy.toFixed(1)}px off)`);
+    await c2.close();
+  }
 }
 await b.close(); process.exit(bad ? 1 : 0);
