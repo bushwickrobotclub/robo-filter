@@ -28,7 +28,9 @@ label span{float:right;color:#fff}
 #bigknob .nm{font-size:13px;color:#fff}
 #bigknob .vl{font-size:15px}
 button,select{width:100%;margin:6px 0;padding:7px;background:#2a2d33;color:#fff;border:1px solid #3a3e46;border-radius:6px;font:inherit}
-#save{background:#7c6cf0;border-color:#9d8cff;font-weight:bold;position:sticky;top:0;z-index:20}
+.bigbtn{font-size:15px;padding:12px;font-weight:bold}
+#save{background:#7c6cf0;border-color:#9d8cff}
+#upload{background:#2f6f62;border-color:#46a592}
 button:hover{background:#353a43}
 #big{font-size:15px;color:#fff}
 details{margin-top:10px}summary{cursor:pointer;color:#b9bdc6}
@@ -38,10 +40,6 @@ small{color:#8a8f99}
 </style></head><body>
 <div id="side">
  <h1>robo-filter <small>0.1.0</small></h1>
- <button id="save" title="Save the picture at full size (also ⌘S / Ctrl+S)">⤓ save PNG (full size)</button>
- <select id="preset"></select>
- <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
- <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
  <button id="hold">hold to see original</button>
  <button id="copy">copy settings (CLI flags)</button>
  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> filter the app too (75%)</label>
@@ -50,10 +48,15 @@ small{color:#8a8f99}
 </div>
 <div id="main"><div id="stage"><div id="cap"><b>picture: 100% of the filter</b> <span>· the rest of the app wears 75%</span></div><canvas id="c"></canvas></div></div>
 <div id="right">
+ <button id="save" class="bigbtn" title="Save the picture at full size (also ⌘S / Ctrl+S)">⤓ save PNG (full size)</button>
+ <button id="upload" class="bigbtn">⇪ upload image</button>
+ <select id="preset"></select>
+ <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
+ <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
  <div id="bigknob" title="Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached."></div>
  <details open><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
 <div style="flex:1"></div>
- <div id="drop">drop an image here<br><small>or</small><br><input type="file" id="file" accept="image/*"></div>
+ <div id="drop">drop an image here (or anywhere)<input type="file" id="file" accept="image/*" hidden></div>
 </div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
@@ -161,6 +164,7 @@ $('copy').onclick = () => { const f = `--preset ig-moire --stripe-amt ${S.stripe
 addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); $('save').click(); } });
 $('save').onclick = () => { if (!img){ $('info').textContent = 'drop an image first'; return; } const c = document.createElement('canvas'); render(c, img.width); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (img.name||'image').replace(/\.[^.]+$/,'') + '-moire.png'; a.click(); }); };
 function load(file){ const im = new Image(); im.onload = () => { img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); }; im.src = URL.createObjectURL(file); }
+$('upload').onclick = () => $('file').click();
 $('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
 const dr = $('drop'); dr.ondragover = e => { e.preventDefault(); dr.classList.add('over'); }; dr.ondragleave = () => dr.classList.remove('over');
 document.body.ondragover = e => e.preventDefault();

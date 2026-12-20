@@ -1,6 +1,10 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.2.0] - 2026-12-20
+- Layout: right column holds save PNG and upload (big buttons), preset/template controls, Intensity, dials and sliders, and the drop zone at the bottom; left column keeps compare, copy settings, app-filter toggle, reset.
+- New: upload image button.
+
 ## [0.1.0] - 2026-12-20
 First release.
 - Swift CLI (`moire`, `slide`): `crt` mode fitted to the club's Instagram posts (RGB stripes, beat grating, ripple, red/cyan fringe, grain) plus halftone `screen` mode; presets, batch.
