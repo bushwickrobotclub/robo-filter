@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.4.0] - 2026-12-20
+- Dropping an image anywhere, or using the upload button, now asks first: a confirmation dialog with a preview, filename and size (Enter = use it, Esc = cancel). A "drop to load an image" hint shows while dragging. Non-image files are refused.
+
 ## [0.3.0] - 2026-12-20
 - New: infinite mirror (recursion) stage, applied before the moiré filter. Dials: recursion (off, then 1 to 100 on a log curve, top of the dial = ∞ until the nested copy is sub-pixel), scale per level, angle per level, curve (drift amount) and curve direction, fade per level, mirror frame. Off by default. App-only (not in the CLI yet).
 

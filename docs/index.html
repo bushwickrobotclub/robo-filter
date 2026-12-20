@@ -5,6 +5,13 @@
 :root{color-scheme:dark}
 body{margin:0;font:14px/1.4 ui-monospace,Menlo,monospace;background:#16181c;color:#e8e8e8;display:flex;height:100vh}
 #side{width:240px;padding:14px;overflow:auto;border-right:1px solid #2a2d33;box-sizing:border-box}
+#dragHint{position:fixed;inset:10px;z-index:40;border:3px dashed #9d8cff;border-radius:14px;background:rgba(22,24,28,.78);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;pointer-events:none}
+#dragHint[hidden],#modal[hidden]{display:none}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(5,6,10,.7);display:flex;align-items:center;justify-content:center}
+#modal .card{background:#1d2026;border:1px solid #3a3e46;border-radius:12px;padding:18px;width:340px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#modal h2{margin:0 0 10px;font-size:16px}#modal img{width:100%;max-height:260px;object-fit:contain;background:#0f1114;border-radius:6px}
+#mname{margin-top:8px;word-break:break-all}#modal p{color:#b9bdc6;font-size:12px}
+#modal .row{display:flex;gap:8px}#modal .primary{background:#7c6cf0;border-color:#9d8cff;font-weight:bold}
 #right{width:330px;padding:14px;overflow:auto;border-left:1px solid #2a2d33;box-sizing:border-box;display:flex;flex-direction:column}
 #main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 #ov{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;mix-blend-mode:multiply}
@@ -59,6 +66,11 @@ small{color:#8a8f99}
 <div style="flex:1"></div>
  <div id="drop">drop an image here (or anywhere)<input type="file" id="file" accept="image/*" hidden></div>
 </div>
+<div id="dragHint" hidden>drop to load an image</div>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
+ <div class="card"><h2 id="mtitle">Use this image?</h2><img id="mthumb" alt="preview of the dropped image"><div id="mname"></div><small id="mdims"></small>
+ <p>It replaces the picture you're working on. Your dial settings stay.</p>
+ <div class="row"><button id="mno">Cancel</button><button id="mok" class="primary">Use this image</button></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
@@ -180,10 +192,25 @@ addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCa
 $('save').onclick = () => { if (!img){ $('info').textContent = 'drop an image first'; return; } const c = document.createElement('canvas'); render(c, img.width); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (img.name||'image').replace(/\.[^.]+$/,'') + '-moire.png'; a.click(); }); };
 function load(file){ const im = new Image(); im.onload = () => { img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); }; im.src = URL.createObjectURL(file); }
 $('upload').onclick = () => $('file').click();
-$('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
-const dr = $('drop'); dr.ondragover = e => { e.preventDefault(); dr.classList.add('over'); }; dr.ondragleave = () => dr.classList.remove('over');
-document.body.ondragover = e => e.preventDefault();
-document.body.ondrop = e => { e.preventDefault(); dr.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) load(f); };
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) askLoad(f); };
+// Dropping anywhere asks first (modal), so a stray drag can't replace your work.
+const dr = $('drop'); let dragDepth = 0;
+const hint = $('dragHint');
+addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ dragDepth++; hint.hidden = false; dr.classList.add('over'); } });
+addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth-1); if (!dragDepth){ hint.hidden = true; dr.classList.remove('over'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; hint.hidden = true; dr.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) askLoad(f); });
+let pending = null, lastFocus = null;
+function askLoad(f){
+  if (!f.type.startsWith('image/')){ $('info').textContent = `"${f.name}" isn't an image`; return; }
+  pending = f; lastFocus = document.activeElement;
+  const url = URL.createObjectURL(f); const th = $('mthumb'); th.onload = () => { $('mdims').textContent = `${th.naturalWidth}×${th.naturalHeight} · ${(f.size/1024).toFixed(0)} KB`; }; th.src = url;
+  $('mname').textContent = f.name; $('modal').hidden = false; $('mok').focus();
+}
+function closeModal(ok){ const f = pending; pending = null; $('modal').hidden = true; $('mthumb').removeAttribute('src'); if (ok && f) load(f); else if (lastFocus) lastFocus.focus(); }
+$('mok').onclick = () => closeModal(true); $('mno').onclick = () => closeModal(false);
+$('modal').addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(false); if (e.key === 'Tab'){ const f = [$('mno'),$('mok')]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i+(e.shiftKey?-1:1)+2)%2].focus(); } });
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(false); });
 const APP_FX = .75;   // the app itself wears 75% of the current filter (preview image is exempt so it stays honest)
 let ovRaf = 0;
 function scheduleOverlay(){ cancelAnimationFrame(ovRaf); ovRaf = requestAnimationFrame(renderOverlay); }
