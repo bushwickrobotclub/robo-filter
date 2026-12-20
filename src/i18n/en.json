@@ -112,5 +112,7 @@
  "share": "Share",
  "resized": "resized to {w}×{h} for speed (original {ow}×{oh}); saves are at this size",
  "empty_hint": "upload an image to start",
- "empty_hint2": "or drop one anywhere on the page"
+ "empty_hint2": "or drop one anywhere on the page",
+ "d_brightness": "brightness",
+ "brightness_title": "Brightness: lifts or darkens the picture before the filter (0 = unchanged). Blacks and whites stay put, the midtones move."
 }

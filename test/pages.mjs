@@ -3,12 +3,22 @@
 // (no leftover placeholders, no English UI text on the Spanish pages, the exact markup the club site's gate expects).
 // Usage: PLAYWRIGHT=/path/to/playwright-core [CHROME=...] node test/pages.mjs
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), pw = process.env.PLAYWRIGHT;
 if (!pw) { console.log('FAIL pages: set PLAYWRIGHT=/path/to/node_modules/playwright-core, e.g. in .release/env'); process.exit(1); }
 const { chromium } = await import(pathToFileURL(join(pw, 'index.mjs')).href).catch(() => import(pathToFileURL(join(pw, 'index.js')).href));
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) bad++; };
+const crcT = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c; });
+const crc = buf => { let c = -1; for (const x of buf) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+function tinyPng(w, h) {   // a solid-colour RGB PNG, so the tests need no image files
+  const { deflateSync } = require('node:zlib'); const raw = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * (w * 3 + 1) + 1 + x * 3; raw[i] = 200; raw[i + 1] = 90; raw[i + 2] = 40; }
+  const chunk = (type, data) => { const t = Buffer.concat([Buffer.from(type), data]), len = Buffer.alloc(4), c = Buffer.alloc(4); len.writeUInt32BE(data.length); c.writeUInt32BE(crc(t)); return Buffer.concat([len, t, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
 const PAGES = [['dist/en/filter/index.html', 'en', 'club'], ['dist/es/filter/index.html', 'es', 'club'], ['docs/index.html', 'en', 'mirror'], ['docs/es/index.html', 'es', 'mirror']];
 const en = JSON.parse(readFileSync(join(root, 'src/i18n/en.json'), 'utf8')), es = JSON.parse(readFileSync(join(root, 'src/i18n/es.json'), 'utf8'));
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'); // 1x1 PNG: scales to the dialog's full picture height
@@ -80,6 +90,19 @@ for (const [file, lang, variant] of PAGES) {
     ok(r.small.w === 600 && r.small.h === 400, `${tag}: a small upload keeps its size (${r.small.w}x${r.small.h}, ${r.small.info})`);
     ok(eerrs.length === 0, `${tag}: loading pictures has no page errors ${eerrs.join(';')}`);
     await ec.close(); }
+  // the real upload flow end to end: file input -> 'use this image?' dialog -> use -> tools appear; a slower older load never wins
+  { const fc = await b.newContext(); const fp = await fc.newPage(); const ferrs = []; fp.on('pageerror', e => ferrs.push(e.message));
+    await fp.goto(pathToFileURL(join(root, file)).href); await fp.waitForTimeout(100);
+    await fp.setInputFiles('#file', { name: 'a.png', mimeType: 'image/png', buffer: tinyPng(32, 24) });
+    await fp.waitForSelector('#modal:not([hidden])', { timeout: 3000 }); await fp.click('#mok'); await fp.waitForFunction(() => document.body.classList.contains('has-img') && img && img.width === 32, null, { timeout: 3000 }).catch(() => {});
+    const r = await fp.evaluate(() => ({ has: document.body.classList.contains('has-img'), w: img && img.width, save: document.getElementById('save').offsetParent !== null }));
+    ok(r.has && r.w === 32 && r.save, `${tag}: file input -> dialog -> Use this image -> tools appear (${r.w}px wide)`);
+    const race = await fp.evaluate(async () => { const mk = (w, h) => new Promise(res => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.toBlob(bl => res(new File([bl], w + '.png', { type: 'image/png' }))); });
+      const real = createImageBitmap; createImageBitmap = (f, o) => new Promise(res => setTimeout(() => res(real(f, o)), 400));      // the big one decodes slowly
+      load(await mk(3000, 2000)); await new Promise(r => setTimeout(r, 50)); load(await mk(500, 300)); await new Promise(r => setTimeout(r, 900)); createImageBitmap = real; return img.width; });
+    ok(race === 500, `${tag}: a slow older load does not overwrite a newer one (final picture ${race}px wide)`);
+    ok(ferrs.length === 0, `${tag}: upload flow has no page errors ${ferrs.join(';')}`);
+    await fc.close(); }
   // smooth dials: while things change the picture is computed small and scaled up, then one full frame 330 ms after the last change
   { const pc = await b.newContext(); const pp = await pc.newPage(); await pp.goto(pathToFileURL(join(root, file)).href); await pp.waitForTimeout(100);
     const r = await pp.evaluate(async () => {

@@ -39,6 +39,7 @@ struct Params {
     var grain = 0.03
     var seed = 7.0
     var blur = 1            // soft focus passes (3x3 box) before the effect (app default 1)
+    var brightness = 0.0    // -100..100: exposure curve on the picture before the filter (app: Brightness dial)
     var intensity = 75.0    // dry/wet 0..100: mix of filtered over the (mirrored) original; app default 75
     // infinite mirror (recursion), same knobs as the app. recursion 0 = off, inf = until sub-pixel
     var recursion = 0.0
@@ -205,6 +206,16 @@ func process(_ im: (w: Int, h: Int, px: [UInt8]), _ p: Params) -> [UInt8] {
     return out
 }
 
+// Brightness: a gamma curve on R, G, B (alpha untouched): blacks and whites stay put, midtones move. Same table as the app.
+func brighten(_ px: inout [UInt8], _ b: Double) {
+    if b == 0 { return }
+    let g = pow(2.0, -b / 60.0)
+    var lut = [UInt8](repeating: 0, count: 256)
+    for i in 0..<256 { lut[i] = UInt8(min(255.0, max(0.0, (255.0 * pow(Double(i) / 255.0, g)).rounded()))) }
+    var i = 0
+    while i < px.count { px[i] = lut[Int(px[i])]; px[i + 1] = lut[Int(px[i + 1])]; px[i + 2] = lut[Int(px[i + 2])]; i += 4 }
+}
+
 // Infinite mirror: the picture nested in itself, each copy scaled/rotated/drifted from the last (same maths as the app).
 func mirror(_ im: (w: Int, h: Int, px: [UInt8]), _ p: Params) -> [UInt8] {
     var n = p.recursion
@@ -246,6 +257,7 @@ func usage() -> Never {
           [--halftone 0..1] [--duty 0..1] [--contrast N] [--color mono|duotone|rgb|keep] [--warp N]
           [--blend 0..1] [--width PX] [--mode crt|screen]
           [--intensity 0..100]  dry/wet mix of the filter over the original (default 75)
+          [--brightness -100..100]  brighten or darken the picture before the filter (default 0)
           mirror: [--recursion N|inf] [--mirror-scale 0.3..0.95] [--mirror-angle D] [--mirror-curve 0..0.4] [--mirror-curve-dir D] [--mirror-fade 0..0.9] [--mirror-frame 0..1]
           crt: [--stripe PX] [--stripe-angle D] [--stripe-amt 0..1] [--sharp N] [--beat-period PX] [--beat-amt 0..1]
                [--beat-angle D] [--split PX] [--wobble PX] [--wobble-len ROWS] [--tear PX] [--grain N] [--seed N]
@@ -301,6 +313,7 @@ while i < args.count {
     case "--grain": p.grain = num(v, a)
     case "--blur": p.blur = int(v, a)
     case "--intensity": p.intensity = num(v, a)
+    case "--brightness": p.brightness = max(-100, min(100, num(v, a)))
     case "--recursion": p.recursion = v == "inf" ? .infinity : (num(v, a))
     case "--mirror-scale": p.mScale = num(v, a)
     case "--mirror-angle": p.mAngle = num(v, a)
@@ -328,7 +341,8 @@ if isDir.boolValue {
 for (src, dst) in files {
     guard let s = CGImageSourceCreateWithURL(URL(fileURLWithPath: src) as CFURL, nil),
           let cg = CGImageSourceCreateImageAtIndex(s, 0, nil), let im = render(cg, maxW: p.maxWidth) else { print("skip \(src)"); continue }
-    let dry = mirror(im, p)
+    var dry = mirror(im, p)
+    brighten(&dry, p.brightness)
     let src2 = (w: im.w, h: im.h, px: dry)
     let wet = process(src2, p), m = max(0, min(1, p.intensity / 100))
     var outPx = wet

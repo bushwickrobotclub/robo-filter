@@ -18,6 +18,9 @@ const cases = [
   { name: 'intensity 40', app: { intensity: 40 } },
   { name: 'mirror inf', app: { mDepth: 1, mScale: .82, mAngle: 12, mCurve: .1, intensity: 60 } },
   { name: 'mirror 5, strong', app: { mDepth: .35, stripeAmt: .75, wobble: 2, stripeWave: 6, tear: 5, split: 3 } },
+  { name: 'brightness +45', app: { brightness: 45 } },
+  { name: 'brightness -60, mirror 5', app: { brightness: -60, mDepth: .35 } },
+  { name: 'brightness +80, intensity 0', app: { brightness: 80, intensity: 0 } },
   { name: 'scramble #1', scramble: true }, { name: 'scramble #2', scramble: true }, { name: 'scramble #3', scramble: true },
 ];
 const browser = await chromium.launch({ executablePath: CHROME });

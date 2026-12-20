@@ -115,5 +115,7 @@
  "share": "Compartir",
  "resized": "reducida a {w}×{h} para ir más rápido (original {ow}×{oh}); se guarda con este tamaño",
  "empty_hint": "sube una imagen para empezar",
- "empty_hint2": "o suelta una en cualquier parte de la página"
+ "empty_hint2": "o suelta una en cualquier parte de la página",
+ "d_brightness": "brillo",
+ "brightness_title": "Brillo: aclara u oscurece la imagen antes del filtro (0 = sin cambio). Los negros y los blancos se quedan, los tonos medios se mueven."
 }
