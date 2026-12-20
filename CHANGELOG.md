@@ -1,6 +1,14 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.0] - 2026-12-20
+- English and Spanish are peers: one template (`src/template.html`) and two language files (`src/i18n/en.json`, `es.json`); `scripts/build.mjs` writes a page per language. The Spanish is a Claude draft (tú, plain, no gendered words); native-speaker review (Luz) is still owed.
+- Pages for the club site (`dist/en/filter/`, `dist/es/filter/`: club shell, apps dropdown, noindex, canonical/hreflang, lang toggle, exactly as the club's bilingual gate expects) and for the GitHub Pages mirror (`docs/index.html` English, `docs/es/index.html` Spanish).
+- Club look: Courier Prime, paper `#D8E6F8` / ink `#1E2D57` / club blue `#1D52BE`, light and dark follow the browser, flat typewriter-style keys, violet kept as the accent (non-text only, contrast checked). The 75% app-chrome filter turns itself off under `prefers-contrast: more`.
+- "hold to see original" became a toggle button ("show original" / "show filtered", aria-pressed), usable from keyboard, mouse and touch.
+- Footer link to the exact release's source (AGPL).
+- Tests: `test/pages.mjs` (all four pages: loads clean, placeholders, lang, canonical/hreflang/toggle markup, accessible names, no English on the Spanish pages), and `check.sh` fails if the generated pages are stale.
+
 ## [0.8.3] - 2026-12-20
 - Saving no longer fails silently: errors show in the status line, and pictures over 16.7 megapixels (the smallest browser canvas limit, iOS Safari) are saved scaled down to fit, with a note saying so.
 - Works when the browser blocks storage (private mode, full disk): templates and the format choice just aren't remembered (saving a template says so) instead of breaking the app.

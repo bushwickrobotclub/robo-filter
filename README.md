@@ -4,6 +4,7 @@ A small, local, Instagram-free way to get the Bushwick Robot Club's "moiré" loo
 
 - **App (the main thing):** https://bushwickrobotclub.github.io/robo-filter/ or open `docs/index.html`. One offline file, nothing is uploaded.
 - **CLI:** `./build.sh`, then `bin/moire in.jpg out.png [flags]` (file or folder). `bin/moire` with no arguments lists every flag. The app's "copy settings" button gives you the exact command for what's on screen. `bin/slide` makes a clean dark text slide. Swift only, no installs.
+- **Pages are generated:** edit `src/template.html` and `src/i18n/{en,es}.json`, then `node scripts/build.mjs` (writes `dist/` for the club site and `docs/` for the GitHub Pages mirror; never edit those by hand, `check.sh` fails if they are stale).
 - **What it does / what changed:** see [CHANGELOG.md](CHANGELOG.md). Features are deliberately not duplicated here, so this file can't go stale.
 
 ## Staying honest

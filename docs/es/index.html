@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later. Copyright (C) 2026 Bushwick Robot Club contributors. See LICENSE. -->
+<html lang="es"><head><meta charset="utf-8"><title>robo-filter 0.8.3</title>
+<meta name="description" content="Una herramienta pequeña que da a las fotos el aspecto de las publicaciones del Bushwick Robot Club. Funciona en tu navegador: nada de lo que cargues se sube.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%231D52BE'/%3E%3C/svg%3E">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;
+  --paper:#D8E6F8;--panel:#C8DAF2;--field:#EEF4FC;--ink:#1E2D57;--blue:#1D52BE;--muted:#3F5282;--line:#1E2D57;
+  --violet:#5B3FC4;--track:#A9BEDF;--knob:#EEF4FC;--key-bg:#5B3FC4;--key-fg:#FFFFFF;--shade:#17224A;
+  --teal-bg:#D8E6F8;}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#3A5078;--panel:#33486D;--field:#2C3F63;--ink:#EAF1FC;--blue:#CFE1FF;--muted:#BDD0F0;--line:#CFE1FF;
+  --violet:#B7A6FF;--track:#556C97;--knob:#2C3F63;--key-bg:#B7A6FF;--key-fg:#1E2D57;--shade:#1B2A4A;}}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);font-family:"Courier Prime","Courier New",Courier,monospace;line-height:1.4;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;font-size:14px}
+a{color:var(--blue)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:1.25rem;padding:.9rem 1.25rem .6rem;flex:none}
+nav{display:flex;gap:1.25rem}
+nav a{display:inline-block;padding:.25rem 0}
+nav.lang{display:block;font-size:.9rem;white-space:nowrap}
+nav.lang a{display:inline-block;padding:.25rem 0}
+nav a[aria-current]{text-decoration-thickness:3px;text-underline-offset:6px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+#app{flex:1;min-height:0;display:flex;border-top:2px solid var(--line)}
+footer{flex:none;padding:.4rem 1.25rem;font-size:.85rem;color:var(--muted);border-top:2px solid var(--line)}
+#side{width:240px;padding:14px;overflow:auto;border-right:2px solid var(--line)}
+#right{width:330px;padding:14px;overflow:auto;border-left:2px solid var(--line);display:flex;flex-direction:column}
+#main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+#ov{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;mix-blend-mode:multiply}
+#stage{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:100%}
+#cap{font-size:12px;color:var(--muted);letter-spacing:.02em}#cap b{color:var(--ink)}
+#c{position:relative;z-index:10;box-shadow:0 0 0 3px var(--violet)}
+#c{max-width:100%;max-height:calc(100dvh - 200px)}
+h1{font-size:15px;margin:0 0 10px;color:var(--blue)}
+h2{font-size:16px}
+label{display:block;margin:8px 0 0;font-size:12px;color:var(--muted)}
+label span{float:right;color:var(--ink)}
+small{color:var(--muted)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--blue);text-decoration:underline}summary small{text-decoration:none}
+button,select,input[type=text]{font:inherit;color:var(--ink)}
+button,select{width:100%;margin:6px 0;padding:7px;background:var(--field);border:2px solid var(--line);border-radius:4px}
+button:hover{background:var(--panel)}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.bigbtn{font-size:15px;padding:12px;font-weight:bold}
+#save{background:var(--key-bg);color:var(--key-fg);border-color:var(--line);width:100%;height:150px;margin:8px 0 4px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:30px;font-weight:bold;letter-spacing:.06em;box-shadow:0 5px 0 var(--shade)}
+#save:hover{background:var(--key-bg);filter:brightness(1.08)}
+#save:active{transform:translateY(3px);box-shadow:0 2px 0 var(--shade)}
+#saveIcon{font-size:46px;line-height:1}
+#upload{background:var(--field)}
+#dragHint{position:fixed;inset:10px;z-index:40;border:3px dashed var(--violet);border-radius:8px;background:color-mix(in srgb,var(--paper) 82%,transparent);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink);pointer-events:none}
+#dragHint[hidden],#modal[hidden],#smodal[hidden]{display:none}
+#modal,#smodal{position:fixed;inset:0;z-index:50;background:rgba(15,22,48,.6);display:flex;align-items:center;justify-content:center}
+#modal .card,#smodal .card{background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:6px;padding:18px;width:340px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#modal h2,#smodal h2{margin:0 0 10px}#modal img{width:100%;max-height:260px;object-fit:contain;background:var(--field);border:2px solid var(--line)}
+#mname{margin-top:8px;word-break:break-all}#modal p{color:var(--muted);font-size:12px}
+#smodal label{font-size:12px}#smodal input[type=text]{width:100%;margin:4px 0 10px;padding:8px;background:var(--field);border:2px solid var(--line);border-radius:4px;font-size:14px}
+#smodal select{margin:4px 0 8px}#smodal small{display:block;margin-bottom:10px}#smodal small[hidden]{display:none}
+.row{display:flex;gap:8px}#smodal .primary,#modal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
+#knobs,#mknobs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 4px;margin-top:8px}
+.knob{text-align:center;user-select:none;touch-action:none;outline:none}
+.knob svg{width:58px;height:58px;cursor:ns-resize;display:block;margin:0 auto}
+.knob svg .tr{fill:none;stroke:var(--track);stroke-width:4;stroke-linecap:round}
+.knob svg .ar{fill:none;stroke:var(--violet);stroke-width:4;stroke-linecap:round}
+.knob svg .body{fill:var(--knob);stroke:var(--line);stroke-width:1.5}
+.knob svg .ln{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.knob svg .ticks{stroke:var(--muted);stroke-width:1.5;fill:none}
+.knob:focus-visible svg{outline:3px solid var(--blue);border-radius:50%}
+.knob .nm{font-size:10.5px;color:var(--muted);line-height:1.15;min-height:24px;margin-top:2px}
+.knob .vl{font-size:11px;color:var(--ink);display:block}
+.knob .vl input,.knob .vl select{width:62px;margin:2px auto 0;padding:2px 3px;text-align:center;font-size:11px;background:var(--field);border:2px solid var(--line);border-radius:4px}
+.knob .vl select{width:auto;max-width:76px}
+#sliders input{width:100%;accent-color:var(--violet)}
+#sliders{margin-top:10px;border-top:2px solid var(--line);padding-top:4px}
+#bigknob{text-align:center;margin:6px 0}
+#bigknob .knob svg{width:104px;height:104px}
+#bigknob .nm{font-size:13px;color:var(--ink)}
+#bigknob .vl{font-size:15px}
+#hold{touch-action:manipulation}
+</style></head><body>
+<div class="top"><nav aria-label="sitio"><a href="https://bushwickrobot.club/es/">bushwick robot club</a></nav><nav class="lang" aria-label="idioma"><a href="../" hreflang="en" lang="en" aria-label="en, English">en</a> &middot; <b aria-current="true">es</b></nav></div>
+<div id="app">
+<div id="side">
+ <h1>robo-filter <small>0.8.3</small></h1>
+ <button id="save" title="Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)"><span id="saveIcon">⤓</span><span id="saveLabel">GUARDAR</span></button>
+ <button id="hold" aria-pressed="false">ver original</button>
+ <button id="copy">copiar ajustes (opciones de la línea de comandos)</button>
+ <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> aplicar el filtro también a la app (75%)</label>
+ <button id="reset">restablecer</button>
+ <small id="info" role="status" aria-live="polite"></small>
+</div>
+<div id="main"><div id="stage"><div id="cap"><b>imagen: 100% del filtro</b> <span>· el resto de la app lleva 75%</span></div><canvas id="c"></canvas></div></div>
+<div id="right">
+ <button id="upload" class="bigbtn">⇪ subir imagen</button>
+ <select id="preset" aria-label="ajuste preestablecido o plantilla"></select>
+ <div style="display:flex;gap:6px"><button id="tsave" title="Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)">guardar como plantilla</button><button id="tdel" title="Borrar la plantilla elegida" aria-label="Borrar la plantilla elegida" style="width:44px">✕</button></div>
+ <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">exportar plantillas</button><button id="timp" style="font-size:11px">importar plantillas</button><input type="file" id="tfile" accept=".json" hidden></div>
+ <div id="bigknob" title="Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar."></div>
+ <div style="display:flex;gap:6px"><button id="scramble" title="Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.">🎲 mezclar diales</button><button id="unscramble" title="Deshacer la última mezcla" style="width:104px;white-space:nowrap;padding:7px 2px" disabled>↶ deshacer</button></div>
+ <details><summary>espejo infinito <small>(recursión de 0 a ∞, logarítmica)</small></summary><div id="mknobs" class="kgrid"></div></details>
+ <details><summary>diales finos <small>(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
+<div style="flex:1"></div>
+ <input type="file" id="file" accept="image/*" hidden>
+</div>
+</div>
+<footer><a href="https://github.com/bushwickrobotclub/robo-filter/tree/v0.8.3">código fuente (AGPL-3.0)</a> · software libre. Nada de lo que cargues sale de tu navegador.</footer>
+<div id="dragHint" hidden>suelta para cargar una imagen</div>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
+ <div class="card"><h2 id="mtitle">¿Usar esta imagen?</h2><img id="mthumb" alt="vista previa de la imagen soltada"><div id="mname"></div><small id="mdims"></small>
+ <p>Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.</p>
+ <div class="row"><button id="mno">Cancelar</button><button id="mok" class="primary">Usar esta imagen</button></div></div></div>
+<div id="smodal" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
+ <div class="card"><h2 id="stitle">Guardar imagen</h2>
+ <label>Nombre del archivo<input id="sname" type="text" spellcheck="false" autocomplete="off"></label>
+ <label>Formato <select id="fmt" aria-label="formato de archivo" title="formato de archivo">
+  <option value="png">PNG · sin pérdida, aburrido, perfecto</option>
+  <option value="webp">WebP · abierto, pequeño</option>
+  <option value="qoi">QOI · &quot;bastante bien&quot;, sin pérdida, código diminuto</option>
+  <option value="ff">farbfeld · estilo suckless, RGBA de 16 bits</option>
+  <option value="ppm">PPM · netpbm, se lee a mano</option>
+ </select></label>
+ <small id="sinfo"></small>
+ <small id="shint" hidden></small>
+ <div class="row"><button id="sno">Cancelar</button><button id="sok" class="primary">Guardar</button></div></div></div>
+<canvas id="ov" aria-hidden="true"></canvas>
+<script>
+const T = {"save_title":"Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)","save":"GUARDAR","show_orig":"ver original","show_filt":"ver con filtro","cap_orig":"mostrando el original","copy":"copiar ajustes (opciones de la línea de comandos)","appfx":"aplicar el filtro también a la app (75%)","reset":"restablecer","cap_pic":"imagen: 100% del filtro","cap_rest":"· el resto de la app lleva 75%","upload":"⇪ subir imagen","tsave_title":"Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)","tsave":"guardar como plantilla","tdel_title":"Borrar la plantilla elegida","texp":"exportar plantillas","timp":"importar plantillas","preset_aria":"ajuste preestablecido o plantilla","bigknob_title":"Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar.","scramble_title":"Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.","scramble":"🎲 mezclar diales","unscramble_title":"Deshacer la última mezcla","unscramble":"↶ deshacer","mirror_sum":"espejo infinito","mirror_note":"(recursión de 0 a ∞, logarítmica)","fine_sum":"diales finos","fine_note":"(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)","drag_hint":"suelta para cargar una imagen","use_title":"¿Usar esta imagen?","use_alt":"vista previa de la imagen soltada","use_note":"Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.","cancel":"Cancelar","use_ok":"Usar esta imagen","save_dlg":"Guardar imagen","file_name":"Nombre del archivo","format":"Formato","format_aria":"formato de archivo","f_png":"PNG · sin pérdida, aburrido, perfecto","f_webp":"WebP · abierto, pequeño","f_qoi":"QOI · \"bastante bien\", sin pérdida, código diminuto","f_ff":"farbfeld · estilo suckless, RGBA de 16 bits","f_ppm":"PPM · netpbm, se lee a mano","save_ok":"Guardar","d_stripeAmt":"fuerza de las rayas","d_stripe":"tamaño de las rayas (período px)","d_stripeAngle":"ángulo de las rayas °","d_stripeSharp":"nitidez de las rayas","d_stripeWave":"ondulación de las rayas px","d_beatAmt":"batido (2.ª rejilla)","d_beatPeriod":"tamaño del batido (período px)","d_beatAngle":"ángulo del batido °","d_split":"borde rojo/cian px","d_wobble":"temblor de la imagen px","d_tear":"rasgado VHS px","d_blur":"enfoque suave","d_grain":"grano","d_seed":"semilla","d_mDepth":"recursión  0…∞","d_mScale":"escala por nivel","d_mAngle":"ángulo por nivel °","d_mCurve":"curva (deriva)","d_mCurveDir":"dirección de la curva °","d_mFade":"desvanecer por nivel","d_mFrame":"marco del espejo","d_intensity":"Intensidad (seco/húmedo)","off":"apagado","value_word":"valor","no_store":"no se pudo guardar: este navegador bloquea el almacenamiento o está lleno (¿modo privado?). Exporta las plantillas para conservarlas.","custom":"(a medida)","presets":"ajustes preestablecidos","my_templates":"mis plantillas","name_prompt":"Ponle nombre a esta plantilla:","saved_t":"plantilla \"{name}\" guardada","pick_to_delete":"elige una de tus plantillas para borrarla","del_confirm":"¿Borrar la plantilla \"{n}\"?","no_templates":"no hay plantillas en ese archivo","imported":"{n} plantilla(s) importada(s)","skipped":", se omitieron {skipped} que no eran plantillas de robo-filter","bad_file":"no se pudo leer ese archivo (no es un JSON de plantillas de robo-filter)","copied":"comando copiado","copy_prompt":"Copia este comando:","need_image":"primero sube o suelta una imagen","dl_hint":"Tu navegador guarda en su carpeta de Descargas. Para elegir la carpeta cada vez: Firefox → Ajustes → General → Descargas → \"Preguntar siempre dónde guardar los archivos\".","full_size":"{w}×{h}, tamaño completo","saved_to":"guardado en {name}","saved_dl":"{name} guardado en tu carpeta de Descargas ({kb} KB)","saving":"guardando…","err_canvas":"el navegador no pudo crear un lienzo tan grande","scaled":" · reducido a {w}×{h}, el límite de tamaño de este navegador","err_encode":"el navegador no pudo codificar la imagen","webp_png":" · este navegador no puede escribir WebP, así que es un PNG","save_fail":"no se pudo guardar: {why}","err_memory":"no hay memoria suficiente para ese formato a este tamaño (prueba con PNG)","err_unknown":"error desconocido","cant_open":"no se pudo abrir \"{name}\" como imagen","not_image":"\"{name}\" no es una imagen"};
+const fmt = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+// Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
+const K = [ // key, label, min, max, step, default (the IG look), [unused]
+ ['stripeAmt',T.d_stripeAmt,0,1,.01,.30,.85],
+ ['stripe',T.d_stripe,2,30,.1,5.75,5.75],
+ ['stripeAngle',T.d_stripeAngle,-45,45,5,0,0],
+ ['stripeSharp',T.d_stripeSharp,.5,4,.05,1,1.6],
+ ['stripeWave',T.d_stripeWave,0,14,.1,4,10],
+ ['beatAmt',T.d_beatAmt,0,.6,.01,.14,.40],
+ ['beatPeriod',T.d_beatPeriod,0,30,.1,11.5,11.5],
+ ['beatAngle',T.d_beatAngle,-45,45,.5,3,3],
+ ['split',T.d_split,0,10,.1,3,7],
+ ['wobble',T.d_wobble,0,6,.1,.6,3],
+ ['tear',T.d_tear,0,14,.1,0,8],
+ ['blur',T.d_blur,0,3,1,1,2],
+ ['grain',T.d_grain,0,.15,.005,.03,.08],
+ ['seed',T.d_seed,0,50,1,7,7],
+];
+// Presets set the LOOK (the dials). Intensity is separate: a dry/wet mix between the original picture and the filtered one.
+// Infinite mirror (recursion): the picture is nested inside itself, each copy scaled / rotated / drifted from the one before.
+const M = [ // key, label, min, max, step, default
+ ['mDepth',T.d_mDepth,0,1,.01,0],
+ ['mScale',T.d_mScale,.3,.95,.005,.7],
+ ['mAngle',T.d_mAngle,-45,45,.5,8],
+ ['mCurve',T.d_mCurve,0,.4,.005,.08],
+ ['mCurveDir',T.d_mCurveDir,0,355,5,45],
+ ['mFade',T.d_mFade,0,.9,.01,.12],
+ ['mFrame',T.d_mFrame,0,1,.01,.35],
+];
+// recursion knob: 0 = off, then 1 … 100 on a log curve, top of the dial = ∞ (iterate until the nested copy is sub-pixel)
+const depthOf = u => u <= 0 ? 0 : u >= .995 ? Infinity : Math.max(1, Math.round(Math.pow(100, u)));
+const DEPTH_OPTS = [[T.off,0],['1',.01],['2',.15],['3',.24],['5',.35],['10',.5],['20',.65],['50',.85],['∞',1]];
+const depthLabel = u => { const d = depthOf(u); return d === 0 ? T.off : d === Infinity ? '∞' : d; };
+const PRESETS = {
+  'ig-moire': {},
+  'ig-subtle': {stripeAmt:.35,wobble:.8,beatAmt:.1,split:1.2},
+  'ig-strong': {stripeAmt:.75,wobble:2,stripeWave:6,tear:5,split:3},
+  'logo (max)': {stripeAmt:.85,stripeSharp:1.6,stripeWave:10,beatAmt:.4,split:7,wobble:3,tear:8,blur:2,grain:.08},
+};
+const INT_DEFAULT = 75;
+const S = {intensity: INT_DEFAULT}; for (const k of [...K, ...M]) S[k[0]] = k[5];
+const $ = id => document.getElementById(id);
+let img = null, hold = false, raf = 0;
+
+// UI: rotary knobs (drag up/down, wheel, arrow keys; shift = fine; double-click = reset)
+const knobs = $('knobs'), KN = {};
+function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
+  const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role','slider');
+  el.setAttribute('aria-label', label); el.setAttribute('aria-valuemin', mn); el.setAttribute('aria-valuemax', mx);
+  el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="tr"/><path class="ar"/><circle class="body" cx="30" cy="30" r="17"/><line class="ln" x1="30" y1="30" x2="30" y2="17"/></svg><div class="nm">${label}</div><span class="vl"></span>`;
+  host.appendChild(el);
+  const pt = (deg,r) => { const a = (deg-90)*Math.PI/180; return [30+r*Math.cos(a), 30+r*Math.sin(a)]; };
+  const arc = (d0,d1) => { const [x0,y0] = pt(d0,25), [x1,y1] = pt(d1,25); return `M${x0} ${y0} A25 25 0 ${d1-d0>180?1:0} 1 ${x1} ${y1}`; };
+  el.querySelector('.tr').setAttribute('d', arc(-135,135));
+  const n = Math.round((mx-mn)/st);                       // stepped (graduated) knob: draw a tick per detent
+  if (st >= 1 && n <= 20) { let t = ''; for (let i = 0; i <= n; i++){ const [x0,y0] = pt(-135+270*i/n,28), [x1,y1] = pt(-135+270*i/n,(mn+i*st===0)?21:25); t += `M${x0} ${y0}L${x1} ${y1}`; }
+    el.querySelector('svg').insertAdjacentHTML('afterbegin', `<path class="ticks" d="${t}"/>`); }
+  const dec = st >= 1 ? 0 : st >= .1 ? 1 : 2;                       // round displayed decimals
+  const graduated = customOptions || (st >= 1 && n <= 20);          // graduated knobs get a dropdown, the rest a text box
+  const options = customOptions || (graduated ? Array.from({length:n+1}, (_,i) => [String(mn+i*st), mn+i*st]) : null);
+  const vl = el.querySelector('.vl'); let ed;
+  if (graduated){ vl.innerHTML = '<select aria-label="'+label+' '+T.value_word+'"></select>'; ed = vl.firstChild; for (const [t,v] of options){ const o = document.createElement('option'); o.textContent = t; o.value = v; ed.appendChild(o); } }
+  else { vl.innerHTML = '<input type="text" inputmode="decimal" aria-label="'+label+' '+T.value_word+'">'; ed = vl.firstChild; }
+  const k = { update(){ const v = S[key], f = (v-mn)/(mx-mn), deg = -135+270*Math.min(Math.max(f,0),1);
+      el.querySelector('.ar').setAttribute('d', f > .005 ? arc(-135,deg) : '');
+      el.querySelector('.ln').setAttribute('transform', `rotate(${deg} 30 30)`);
+      if (graduated){ let best = options[0], bd = Infinity; for (const o of options){ const dd = Math.abs(o[1]-v); if (dd < bd){ bd = dd; best = o; } } ed.value = best[1]; }
+      else if (document.activeElement !== ed) ed.value = (+v).toFixed(dec);
+      el.setAttribute('aria-valuenow', v); } };
+  const set = v => { v = Math.min(Math.max(Math.round(v/st)*st, mn), mx); S[key] = v; k.update(); markCustom(); onchange(v); };
+  let y0 = 0, v0 = 0;
+  const sv = el.querySelector('svg');
+  sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S[key]; el.focus(); e.preventDefault(); });
+  sv.addEventListener('pointermove', e => { if (!sv.hasPointerCapture(e.pointerId)) return; set(v0 + (y0-e.clientY)/(e.shiftKey?900:180)*(mx-mn)); });
+  sv.addEventListener('wheel', e => { e.preventDefault(); set(S[key] - Math.sign(e.deltaY)*st*(e.shiftKey?1:Math.max(1,(mx-mn)/st/40))); }, {passive:false});
+  el.addEventListener('keydown', e => { if (e.target !== el) return; const d = {ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if (d){ e.preventDefault(); set(S[key] + d*st*(e.shiftKey?10:1)); } });
+  sv.addEventListener('dblclick', () => set(dflt));
+  ed.addEventListener('change', () => { const v = graduated ? +ed.value : parseFloat(String(ed.value).replace(',', '.')); if (Number.isFinite(v)) set(v); else k.update(); });
+  if (!graduated){ ed.addEventListener('keydown', e => { if (e.key === 'Enter'){ ed.blur(); } if (e.key === 'Escape'){ k.update(); ed.blur(); } }); ed.addEventListener('blur', () => k.update()); ed.addEventListener('focus', () => ed.select()); }
+  KN[key] = k; return k;
+}
+// Scramble: random look, everything except Intensity (the dry/wet master stays put). Shift = gentle nudge.
+const RANGE = {stripe:[3,16], beatPeriod:[5,24], stripeAmt:[.15,.9], stripeSharp:[.8,2.5], stripeWave:[0,10], beatAmt:[0,.4], split:[0,8], wobble:[0,3], tear:[0,8], grain:[0,.08], mScale:[.5,.92], mCurve:[0,.25], mFade:[0,.5]};
+let beforeScramble = null;
+function scramble(gentle){
+  beforeScramble = {...S}; $('unscramble').disabled = false;
+  for (const [k,,mn0,mx0,st] of [...K, ...M]){
+    if (k === 'mDepth'){ if (!gentle) S[k] = DEPTH_OPTS[Math.floor(Math.random()*DEPTH_OPTS.length)][1]; continue; }
+    const [mn,mx] = RANGE[k] || [mn0,mx0];
+    let v = gentle ? S[k] + (Math.random()-.5)*.3*(mx-mn) : mn + Math.random()*(mx-mn);
+    v = Math.min(Math.max(v, mn0), mx0); S[k] = Math.min(Math.max(Math.round(v/st)*st, mn0), mx0);
+  }
+  syncUI(); markCustom(); schedule();
+}
+$('scramble').onclick = e => scramble(e.shiftKey);
+$('unscramble').onclick = () => { if (!beforeScramble) return; Object.assign(S, beforeScramble); beforeScramble = null; $('unscramble').disabled = true; syncUI(); markCustom(); schedule(); };
+makeKnob($('bigknob'), 'intensity', T.d_intensity, 0, 100, 1, INT_DEFAULT, () => schedule());
+// Knobs = amounts & angles (feel-based, rotary). Sliders = sizes/frequencies and pickers (linear, precise).
+const SLIDERS = new Set(['stripe','beatPeriod','stripeSharp','seed']);
+function makeSlider(key, label, mn, mx, st, dflt){
+  const l = document.createElement('label'); const dec = st < 1 ? 2 : 0;
+  l.innerHTML = `${label} <span></span><input type="range" min="${mn}" max="${mx}" step="${st}">`;
+  const inp = l.querySelector('input'), val = l.querySelector('span');
+  inp.addEventListener('input', () => { S[key] = +inp.value; KN[key].update(); markCustom(); schedule(); });
+  inp.addEventListener('dblclick', () => { S[key] = dflt; KN[key].update(); schedule(); });
+  KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
+  $('sliders').appendChild(l);
+}
+for (const [k,label,mn,mx,st,d] of M) makeKnob($('mknobs'), k, label, mn, mx, st, d, () => schedule(), k==='mDepth' ? DEPTH_OPTS : undefined);
+for (const [k,label,mn,mx,st,d] of K) SLIDERS.has(k) ? makeSlider(k, label, mn, mx, st, d) : makeKnob(knobs, k, label, mn, mx, st, d, () => schedule());
+// Presets (built-in = the dials) and user templates (the full dial state, saved in this browser's localStorage).
+// localStorage can throw (private mode, storage blocked, quota full): every use goes through `store`, which never throws.
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); return true; } catch { return false; } } };
+const TKEY = 'brcMoireTemplates';
+// A template keeps only known dials with finite numbers, clamped to their range (imported files and old storage are untrusted).
+const LIMITS = Object.fromEntries([...K, ...M].map(([k,,mn,mx]) => [k, [mn, mx]])); LIMITS.intensity = [0, 100];
+function cleanTemplate(t){
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+  const o = {}; for (const [k, [mn, mx]] of Object.entries(LIMITS)){ const v = t[k]; if (typeof v === 'number' && Number.isFinite(v)) o[k] = Math.min(Math.max(v, mn), mx); }
+  return Object.keys(o).length ? o : null;
+}
+function cleanTemplates(j){            // -> {templates (null-prototype, so a name like "__proto__" is just a name), skipped}
+  const out = Object.create(null); let skipped = 0;
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return {templates: out, skipped: 1};
+  for (const [name, t] of Object.entries(j)){ const n = String(name).trim().slice(0, 80), c = cleanTemplate(t); if (n && c) out[n] = c; else skipped++; }
+  return {templates: out, skipped};
+}
+const loadT = () => { try { return cleanTemplates(JSON.parse(store.get(TKEY) || '{}')).templates; } catch { return Object.create(null); } };
+const saveT = t => store.set(TKEY, JSON.stringify(t));
+const NO_STORE = T.no_store;
+function fillPresets(selected){
+  const sel = $('preset'); sel.innerHTML = '';
+  const add = (parent, label, value) => { const o = document.createElement('option'); o.textContent = label; o.value = value; parent.appendChild(o); };
+  add(sel, T.custom, 'custom');
+  const g1 = document.createElement('optgroup'); g1.label = T.presets; for (const n of Object.keys(PRESETS)) add(g1, n, 'p:'+n); sel.appendChild(g1);
+  const t = loadT(), names = Object.keys(t);
+  if (names.length){ const g2 = document.createElement('optgroup'); g2.label = T.my_templates; for (const n of names) add(g2, n, 't:'+n); sel.appendChild(g2); }
+  sel.value = selected || 'p:ig-moire';
+}
+function markCustom(){ $('preset').value = 'custom'; }
+$('tsave').onclick = () => {
+  const name = (prompt(T.name_prompt) || '').trim().slice(0, 80); if (!name) return;
+  const t = loadT(); t[name] = cleanTemplate(S); if (!saveT(t)){ $('info').textContent = NO_STORE; return; }
+  fillPresets('t:'+name); $('info').textContent = fmt(T.saved_t, {name});
+};
+$('tdel').onclick = () => { const v = $('preset').value; if (!v.startsWith('t:')) { $('info').textContent = T.pick_to_delete; return; }
+  const n = v.slice(2); if (!confirm(fmt(T.del_confirm, {n}))) return; const t = loadT(); delete t[n]; if (!saveT(t)){ $('info').textContent = NO_STORE; return; } fillPresets('custom'); };
+$('texp').onclick = () => download(new Blob([JSON.stringify(loadT(), null, 2)], {type:'application/json'}), 'robo-filter-templates.json');
+$('timp').onclick = () => $('tfile').click();
+$('tfile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const {templates, skipped} = cleanTemplates(JSON.parse(await file.text())), n = Object.keys(templates).length;
+    if (!n){ $('info').textContent = T.no_templates; return; }
+    if (!saveT(Object.assign(loadT(), templates))){ $('info').textContent = NO_STORE; return; }
+    fillPresets('custom'); $('info').textContent = fmt(T.imported, {n}) + (skipped ? fmt(T.skipped, {skipped}) : '');
+  } catch { $('info').textContent = T.bad_file; }
+};
+fillPresets();
+function syncUI(){ for (const k in KN) KN[k].update(); }
+$('preset').addEventListener('change', e => { const v = e.target.value;
+  if (v.startsWith('p:')){ for (const k of K) S[k[0]] = k[5]; Object.assign(S, PRESETS[v.slice(2)]); syncUI(); }
+  else if (v.startsWith('t:')){ Object.assign(S, loadT()[v.slice(2)]); syncUI(); }
+  schedule(); });
+$('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of [...K, ...M]) S[k[0]] = k[5]; syncUI(); schedule(); };
+// Show original / show filtered: a toggle button (keyboard, mouse and touch all just click it).
+$('hold').addEventListener('click', () => {
+  hold = !hold; const b = $('hold');
+  b.setAttribute('aria-pressed', String(hold)); b.textContent = hold ? T.show_filt : T.show_orig;
+  $('cap').firstElementChild.textContent = hold ? T.cap_orig : T.cap_pic; schedule();
+});
+// The dials as CLI flags for bin/moire. test/parity.mjs renders the cases listed there both ways and fails on a pixel mismatch.
+function cliFlags(){
+  const f = n => +(+n).toFixed(3), d = depthOf(S.mDepth);
+  const fl = ['--intensity', f(S.intensity), '--stripe-amt', f(S.stripeAmt), '--stripe', f(S.stripe), '--stripe-angle', f(S.stripeAngle), '--sharp', f(S.stripeSharp),
+    '--stripe-wave', f(S.stripeWave), '--beat-amt', f(S.beatAmt), '--beat-period', f(S.beatPeriod), '--beat-angle', f(S.beatAngle), '--split', f(S.split),
+    '--wobble', f(S.wobble), '--tear', f(S.tear), '--blur', Math.round(S.blur), '--grain', f(S.grain), '--seed', f(S.seed)];
+  if (d > 0) fl.push('--recursion', d === Infinity ? 'inf' : d, '--mirror-scale', f(S.mScale), '--mirror-angle', f(S.mAngle), '--mirror-curve', f(S.mCurve), '--mirror-curve-dir', f(S.mCurveDir), '--mirror-fade', f(S.mFade), '--mirror-frame', f(S.mFrame));
+  return fl.map(String);
+}
+// --width = the width the app's Save uses, so the CLI (default max 1600 px) writes the same size the app's Save does.
+$('copy').onclick = async () => {
+  const cmd = 'bin/moire in.jpg out.png ' + (img ? `--width ${saveWidth()} ` : '') + cliFlags().join(' ');
+  try { await navigator.clipboard.writeText(cmd); $('info').textContent = T.copied; }
+  catch { prompt(T.copy_prompt, cmd); }
+};
+addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); $('save').click(); } });
+// --- encoders for the hacker-witch formats (PNG/WebP come from the canvas; the rest are written by hand) ---
+const be32 = n => [n>>>24&255, n>>>16&255, n>>>8&255, n&255];
+function encQOI(d, w, h){                       // https://qoiformat.org : RGBA, sRGB
+  const out = new Uint8Array(14 + w*h*5 + 8), idx = new Uint32Array(64);   // preallocated worst case (5 bytes a pixel), trimmed at the end
+  out.set([113,111,105,102, ...be32(w), ...be32(h), 4, 0]); let o = 14;
+  let pr=0, pg=0, pb=0, pa=255, run=0; const wr = x => ((x+128)&255)-128; const keys = new Int32Array(64).fill(-1);
+  const n = w*h;
+  for (let i=0;i<n;i++){
+    const r=d[i*4], g=d[i*4+1], b=d[i*4+2], a=d[i*4+3];
+    if (r===pr && g===pg && b===pb && a===pa){ run++; if (run===62 || i===n-1){ out[o++] = 0xC0|(run-1); run=0; } }
+    else {
+      if (run>0){ out[o++] = 0xC0|(run-1); run=0; }
+      const p = (r*3+g*5+b*7+a*11)%64, key = (r<<24|g<<16|b<<8|a)>>>0;
+      if (keys[p] !== -1 && idx[p] === key) out[o++] = p;
+      else { keys[p] = 1; idx[p] = key;
+        if (a===pa){ const vr=wr(r-pr), vg=wr(g-pg), vb=wr(b-pb), vgr=vr-vg, vgb=vb-vg;
+          if (vr>=-2&&vr<=1&&vg>=-2&&vg<=1&&vb>=-2&&vb<=1) out[o++] = 0x40|(vr+2)<<4|(vg+2)<<2|(vb+2);
+          else if (vgr>=-8&&vgr<=7&&vg>=-32&&vg<=31&&vgb>=-8&&vgb<=7){ out[o++] = 0x80|(vg+32); out[o++] = (vgr+8)<<4|(vgb+8); }
+          else { out[o++] = 0xFE; out[o++] = r; out[o++] = g; out[o++] = b; }
+        } else { out[o++] = 0xFF; out[o++] = r; out[o++] = g; out[o++] = b; out[o++] = a; }
+      }
+    }
+    pr=r; pg=g; pb=b; pa=a;
+  }
+  out.set([0,0,0,0,0,0,0,1], o); return out.subarray(0, o + 8);
+}
+function encFF(d, w, h){                        // https://tools.suckless.org/farbfeld : 16-bit big-endian RGBA
+  const o = new Uint8Array(16 + w*h*8); o.set([102,97,114,98,102,101,108,100, ...be32(w), ...be32(h)]);
+  for (let i=0, j=16;i<w*h*4;i++){ o[j++] = d[i]; o[j++] = d[i]; } return o;
+}
+function encPPM(d, w, h){                       // netpbm P6
+  const hd = new TextEncoder().encode(`P6\n${w} ${h}\n255\n`), o = new Uint8Array(hd.length + w*h*3); o.set(hd);
+  for (let i=0, j=hd.length;i<w*h;i++){ o[j++] = d[i*4]; o[j++] = d[i*4+1]; o[j++] = d[i*4+2]; } return o;
+}
+const FMT = {png:'.png', webp:'.webp', qoi:'.qoi', ff:'.ff', ppm:'.ppm'};
+$('fmt').value = Object.hasOwn(FMT, store.get('brcFmt') || '') ? store.get('brcFmt') : 'png';
+const stem = () => (img && img.name ? img.name : 'image').replace(/\.[^.]+$/,'') + '-moire';
+function download(blob, name){ const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+// Pixel budget for a full-size save: 4096×4096 = 16.7 MP, the smallest canvas limit among current browsers (iOS Safari).
+// Bigger pictures are saved scaled down to fit, and the status line says so, instead of failing silently.
+const MAX_PX = 4096*4096;
+function saveWidth(){ let W = img.width; while (W > 1 && W * Math.round(img.height*W/img.width) > MAX_PX) W = Math.min(W - 1, Math.floor(W * Math.sqrt(MAX_PX / (W * Math.round(img.height*W/img.width))))); return W; }
+function openSave(){
+  if (!img){ $('info').textContent = T.need_image; return; }
+  $('shint').hidden = CAN_PICK; $('shint').textContent = T.dl_hint; $('sname').value = stem(); $('sinfo').textContent = fmt(T.full_size, {w: img.width, h: img.height}); lastFocus = document.activeElement;
+  $('smodal').hidden = false; $('sname').focus(); $('sname').select();
+}
+function closeSave(){ $('smodal').hidden = true; if (lastFocus) lastFocus.focus(); }
+const MIME = {png:'image/png', webp:'image/webp', qoi:'application/octet-stream', ff:'application/octet-stream', ppm:'image/x-portable-pixmap'};
+const CAN_PICK = 'showSaveFilePicker' in window;      // Chromium only; Firefox/Safari save to the browser's Downloads folder
+async function output(blob, base, ext, handle, note){
+  if (handle){ const w = await handle.createWritable(); await w.write(blob); await w.close(); $('info').textContent = fmt(T.saved_to, {name: handle.name}) + note; return; }
+  download(blob, base + ext); $('info').textContent = fmt(T.saved_dl, {name: base + ext, kb: (blob.size/1024).toFixed(0)}) + note;
+}
+async function doSave(){
+  if (!img) return closeSave();
+  const f = Object.hasOwn(FMT, $('fmt').value) ? $('fmt').value : 'png'; store.set('brcFmt', f);
+  const base = ($('sname').value.trim() || stem()).replace(/[\\/:*?"<>|]/g,'-').replace(/\.(png|webp|qoi|ff|ppm)$/i,'');
+  closeSave();
+  let handle = null;
+  if (CAN_PICK){                                    // ask for the location first (needs the click's user activation)
+    try { handle = await showSaveFilePicker({suggestedName: base + FMT[f], types: [{description: f.toUpperCase(), accept: {[MIME[f]]: [FMT[f]]}}]}); }
+    catch (e){ if (e.name === 'AbortError') return; handle = null; }
+  }
+  $('info').textContent = T.saving;
+  try {
+    const W = saveWidth(), c = document.createElement('canvas'); render(c, W);
+    if (!c.width || !c.height) throw new Error(T.err_canvas);
+    const note = W < img.width ? fmt(T.scaled, {w: c.width, h: c.height}) : '';
+    if (f === 'png' || f === 'webp'){
+      const b = await new Promise(r => c.toBlob(r, 'image/'+f, 0.95));
+      if (!b) throw new Error(T.err_encode);
+      if (f === 'webp' && b.type !== 'image/webp') return await output(b, base, '.png', null, note + T.webp_png);
+      return await output(b, base, FMT[f], handle, note);
+    }
+    const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data, w = c.width, h = c.height;
+    const bytes = f === 'qoi' ? encQOI(d,w,h) : f === 'ff' ? encFF(d,w,h) : encPPM(d,w,h);
+    return await output(new Blob([bytes], {type: MIME[f]}), base, FMT[f], handle, note);
+  } catch (e){
+    $('info').textContent = fmt(T.save_fail, {why: e && e.name === 'RangeError' ? T.err_memory : (e && e.message) || T.err_unknown});
+  }
+}
+$('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = closeSave;
+// Keep Tab inside an open dialog (aria-modal promises that).
+function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button')].filter(x => !x.disabled && x.offsetParent);
+  if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+$('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
+$('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
+
+function load(file){
+  const im = new Image(), u = URL.createObjectURL(file);
+  im.onload = () => { if (img && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img = im; im.name = file.name; $('info').textContent = `${im.width}×${im.height}`; schedule(); };
+  im.onerror = () => { URL.revokeObjectURL(u); $('info').textContent = fmt(T.cant_open, {name: file.name}); };
+  im.src = u;
+}
+$('upload').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) askLoad(f); };
+// Dropping anywhere asks first (modal), so a stray drag can't replace your work.
+let dragDepth = 0;
+const hint = $('dragHint');
+addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ dragDepth++; hint.hidden = false; } });
+addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth-1); if (!dragDepth){ hint.hidden = true; } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; hint.hidden = true; const f = e.dataTransfer.files[0]; if (f) askLoad(f); });
+let pending = null, lastFocus = null;
+function askLoad(f){
+  if (!f.type.startsWith('image/')){ $('info').textContent = fmt(T.not_image, {name: f.name}); return; }
+  pending = f; lastFocus = document.activeElement;
+  const url = URL.createObjectURL(f); const th = $('mthumb'); th.onload = () => { $('mdims').textContent = `${th.naturalWidth}×${th.naturalHeight} · ${(f.size/1024).toFixed(0)} KB`; }; th.src = url;
+  $('mname').textContent = f.name; $('modal').hidden = false; $('mok').focus();
+}
+function closeModal(ok){ const f = pending, th = $('mthumb'), u = th.src; pending = null; $('modal').hidden = true; th.removeAttribute('src'); if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+  if (ok && f) load(f); if (lastFocus) lastFocus.focus(); }
+$('mok').onclick = () => closeModal(true); $('mno').onclick = () => closeModal(false);
+$('modal').addEventListener('keydown', e => { trapTab(e, $('modal')); if (e.key === 'Escape') closeModal(false); });
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(false); });
+const APP_FX = .75;   // the app itself wears 75% of the current filter (preview image is exempt so it stays honest)
+let ovRaf = 0;
+function scheduleOverlay(){ cancelAnimationFrame(ovRaf); ovRaf = requestAnimationFrame(renderOverlay); }
+function renderOverlay(){
+  const c = $('ov'), on = $('appfx').checked;
+  document.body.style.textShadow = on ? `${-S.split*APP_FX*S.intensity/100*.5}px 0 rgba(255,40,60,.55), ${S.split*APP_FX*S.intensity/100*.5}px 0 rgba(40,220,255,.55)` : 'none';
+  c.style.display = on ? 'block' : 'none'; if (!on) return;
+  const W = c.width = Math.ceil(innerWidth/2), H = c.height = Math.ceil(innerHeight/2);   // half-res, stretched: cheaper, softer like the posts
+  const ctx = c.getContext('2d'), im = ctx.createImageData(W,H), o = im.data, p = S, sc = .5, TAU = Math.PI*2;
+  const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180), cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
+  const fx = APP_FX*p.intensity/100, sAmt = p.stripeAmt*fx, bAmt = p.beatAmt*fx;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const wave = p.stripeWave*fx*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
+    const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;
+    for (let k=0;k<3;k++){
+      let v = (1-sAmt)+sAmt*Math.pow(.5+.5*Math.cos(TAU*(u/(p.stripe*sc)-k/3)),p.stripeSharp)*1.6;
+      if (p.beatPeriod>0) v *= (1-bAmt)+bAmt*(.5+.5*Math.cos(TAU*(ub/(p.beatPeriod*sc)-k/3)))*1.6;
+      o[i+k] = Math.min(v,1)*255;
+    }
+    o[i+3] = 255;
+  }
+  ctx.putImageData(im,0,0);
+}
+$('appfx').onchange = () => { $('cap').lastElementChild.style.display = $('appfx').checked ? '' : 'none'; scheduleOverlay(); }; addEventListener('resize', scheduleOverlay);
+function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render($('c'), Math.min(img ? img.width : 0, 800))); scheduleOverlay(); }
+
+// --- the filter (same maths as src/moire.swift crt mode) ---
+function hash(n){ const v = Math.sin(n*12.9898)*43758.5453; return v - Math.floor(v); }
+function boxBlur(d,w,h){ const o = new Uint8ClampedArray(d); for (let y=0;y<h;y++) for (let x=0;x<w;x++) for (let k=0;k<3;k++){ let s=0,n=0; for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if (xx>=0&&xx<w&&yy>=0&&yy<h){ s+=d[(yy*w+xx)*4+k]; n++; } } o[(y*w+x)*4+k]=s/n; } return o; }
+function mirror(ctx, canvas, W, H){
+  let n = depthOf(S.mDepth); if (n < 1) return;
+  n = Math.min(n, Math.ceil(Math.log(1/Math.max(W,H)) / Math.log(S.mScale)) + 1);   // past this the copy is sub-pixel
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const base = mk(); base.getContext('2d').drawImage(canvas,0,0);
+  let a = mk(), b = mk(); a.getContext('2d').drawImage(base,0,0);          // a = current result
+  const dir = S.mCurveDir*Math.PI/180, dx = S.mCurve*W*Math.cos(dir), dy = S.mCurve*H*Math.sin(dir), ang = S.mAngle*Math.PI/180;
+  for (let i=0;i<n;i++){
+    const c = b.getContext('2d'); c.clearRect(0,0,W,H); c.drawImage(base,0,0);
+    c.save(); c.translate(W/2+dx, H/2+dy); c.rotate(ang); c.scale(S.mScale, S.mScale);
+    c.globalAlpha = 1 - S.mFade; c.drawImage(a, -W/2, -H/2);
+    if (S.mFrame > 0){ const k = 1/S.mScale; c.globalAlpha = S.mFrame; c.lineWidth = Math.max(2, W*.012)*k; c.strokeStyle = '#05060a'; c.strokeRect(-W/2, -H/2, W, H);
+      c.globalAlpha = S.mFrame*.55; c.lineWidth = Math.max(1, W*.003)*k; c.strokeStyle = '#c9bfff'; c.strokeRect(-W/2+W*.006*k, -H/2+W*.006*k, W-W*.012*k, H-W*.012*k); }
+    c.restore(); [a, b] = [b, a];
+  }
+  ctx.clearRect(0,0,W,H); ctx.drawImage(a,0,0);
+}
+function render(canvas, W){
+  if (!img) return;
+  const H = Math.round(img.height*W/img.width);
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(img,0,0,W,H);
+  if (hold) return;
+  mirror(ctx, canvas, W, H);
+  if (S.intensity <= 0) return;
+  const src = ctx.getImageData(0,0,W,H); const dry = new Uint8ClampedArray(src.data); let px = src.data; const mix = S.intensity/100;
+  const p = S, sc = W/1179;
+  // soft focus: blur is defined at 1179px; at preview size use fewer passes
+  for (let i=0;i<Math.round(p.blur * (W<1179? Math.max(W/1179,.5):1));i++) px = boxBlur(px,W,H);
+  const out = ctx.createImageData(W,H), o = out.data;
+  const ca = Math.cos(p.stripeAngle*Math.PI/180), sa = Math.sin(p.stripeAngle*Math.PI/180);
+  const cb = Math.cos(p.beatAngle*Math.PI/180), sb = Math.sin(p.beatAngle*Math.PI/180);
+  const TAU = Math.PI*2;
+  for (let y=0;y<H;y++){
+    let shift = p.wobble*sc*(Math.sin(TAU*y/(30*sc)+p.seed)+.5*Math.sin(TAU*y/(30*sc*.37)+2*p.seed));
+    if (p.tear>0 && hash(Math.floor(y/3)+p.seed)>.97) shift += (hash(y+1)-.5)*2*p.tear*sc;
+    for (let x=0;x<W;x++){
+      const wave = p.stripeWave*sc*Math.pow(.5+.5*Math.sin(x/(330*sc)-y/(700*sc)+p.seed),2)*(Math.sin(y/(3.1*sc)+p.seed+x/(500*sc))+.7*Math.sin(y/(7.3*sc)));
+      const u = x*ca+y*sa+wave, ub = x*cb+y*sb, i = (y*W+x)*4;
+      for (let k=0;k<3;k++){
+        let sx = x+shift+(1-k)*p.split*sc; sx = Math.min(Math.max(sx,0),W-1);
+        const x0 = sx|0, x1 = Math.min(x0+1,W-1), f = sx-x0;
+        let v = (px[(y*W+x0)*4+k]*(1-f)+px[(y*W+x1)*4+k]*f)/255;
+        const pulse = Math.pow(.5+.5*Math.cos(TAU*(u/(p.stripe*sc)-k/3)), p.stripeSharp);
+        v *= (1-p.stripeAmt)+p.stripeAmt*pulse*1.6;
+        if (p.beatPeriod>0 && p.beatAmt>0) v *= (1-p.beatAmt)+p.beatAmt*(.5+.5*Math.cos(TAU*(ub/(p.beatPeriod*sc)-k/3)))*1.6;
+        v += (hash(x*7.1+y*13.3+k)-.5)*p.grain;
+        o[i+k] = (Math.min(Math.max(v,0),1)*255)*mix + dry[i+k]*(1-mix);
+      }
+      o[i+3] = 255;
+    }
+  }
+  ctx.putImageData(out,0,0);
+}
+if (matchMedia('(prefers-contrast: more)').matches) $('appfx').checked = false;   // the stripes over the UI lower contrast
+$('appfx').onchange();
+syncUI(); scheduleOverlay();
+</script>
+</body></html>

@@ -46,8 +46,11 @@ await p.waitForTimeout(200); ok((await p.textContent('#info')).startsWith('saved
 await p.evaluate(() => { HTMLCanvasElement.prototype.toBlob = function (cb) { cb(null); }; });
 await p.click('#save'); await p.selectOption('#fmt', 'png'); await p.click('#sok'); await p.waitForTimeout(200);
 ok((await p.textContent('#info')).startsWith("couldn't save"), 'save error shown: ' + await p.textContent('#info'));
-// hold via keyboard
-await p.focus('#hold'); await p.keyboard.down(' '); ok(await p.evaluate(() => hold), 'hold: space down'); await p.keyboard.up(' '); ok(!(await p.evaluate(() => hold)), 'hold: space up');
+// show original / show filtered is a toggle button (aria-pressed), works from the keyboard
+await p.focus('#hold'); await p.keyboard.press(' ');
+ok(await p.evaluate(() => hold) && (await p.getAttribute('#hold', 'aria-pressed')) === 'true' && (await p.textContent('#hold')) === 'show filtered', 'toggle original: on');
+await p.keyboard.press('Enter');
+ok(!(await p.evaluate(() => hold)) && (await p.getAttribute('#hold', 'aria-pressed')) === 'false' && (await p.textContent('#hold')) === 'show original', 'toggle original: off');
 // copy fallback includes --width
 await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); });
 let shown = ''; p.once('dialog', dd => { shown = dd.defaultValue(); dd.dismiss(); }); await p.click('#copy'); await p.waitForTimeout(200);
