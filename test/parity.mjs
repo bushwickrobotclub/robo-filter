@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const pw = process.env.PLAYWRIGHT || join(process.env.HOME, 'vault/harness/tools/shot/node_modules/playwright-core');
+const pw = process.env.PLAYWRIGHT;   // path to a playwright-core install; check.sh reads it from the untracked .release/env if present
+if (!pw) { console.log('FAIL parity: set PLAYWRIGHT=/path/to/node_modules/playwright-core (and CHROME if Chrome is elsewhere), e.g. in .release/env'); process.exit(1); }
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const { chromium } = await import(pathToFileURL(join(pw, 'index.mjs')).href).catch(() => import(pathToFileURL(join(pw, 'index.js')).href));
 const tmp = mkdtempSync(join(tmpdir(), 'parity-'));

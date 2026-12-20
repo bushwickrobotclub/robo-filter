@@ -263,49 +263,59 @@ var i = 0
 // presets first so explicit knobs override
 while i < args.count { if args[i] == "--preset", i + 1 < args.count { guard let f = presets[args[i+1]] else { usage() }; f(&p) }; i += 1 }
 i = 0
+// Flag values are checked: a typo or a missing value stops with a message instead of being silently ignored.
+func bad(_ msg: String) -> Never { FileHandle.standardError.write(("moire: " + msg + "\n").data(using: .utf8)!); exit(2) }
+func num(_ v: String, _ flag: String) -> Double { guard let d = Double(v), d.isFinite else { bad("\(flag) needs a number, got \"\(v)\"") }; return d }
+func int(_ v: String, _ flag: String) -> Int { guard let n = Int(v), n >= 0 else { bad("\(flag) needs a whole number >= 0, got \"\(v)\"") }; return n }
+func oneOf(_ v: String, _ flag: String, _ ok: [String]) -> String { guard ok.contains(v) else { bad("\(flag) must be one of \(ok.joined(separator: ", ")), got \"\(v)\"") }; return v }
 while i < args.count {
-    let a = args[i]; let v = i + 1 < args.count ? args[i+1] : ""
+    let a = args[i]
+    guard a.hasPrefix("--") else { bad("unexpected argument \"\(a)\" (flags come in --name value pairs)") }
+    guard i + 1 < args.count else { bad("\(a) needs a value") }
+    let v = args[i+1]
     switch a {
     case "--preset": break
-    case "--period": p.period = Double(v) ?? p.period
-    case "--angle": p.angle = Double(v) ?? p.angle
-    case "--period2": p.period2 = Double(v) ?? p.period2
-    case "--angle2": p.angle2 = Double(v) ?? p.angle2
-    case "--halftone": p.halftone = Double(v) ?? p.halftone
-    case "--duty": p.duty = Double(v) ?? p.duty
-    case "--contrast": p.contrast = Double(v) ?? p.contrast
-    case "--color": p.color = v
-    case "--warp": p.warp = Double(v) ?? p.warp
-    case "--blend": p.blend = Double(v) ?? p.blend
-    case "--mode": p.mode = v
-    case "--stripe": p.stripe = Double(v) ?? p.stripe
-    case "--stripe-angle": p.stripeAngle = Double(v) ?? p.stripeAngle
-    case "--stripe-amt": p.stripeAmt = Double(v) ?? p.stripeAmt
-    case "--sharp": p.stripeSharp = Double(v) ?? p.stripeSharp
-    case "--beat-period": p.beatPeriod = Double(v) ?? p.beatPeriod
-    case "--beat-amt": p.beatAmt = Double(v) ?? p.beatAmt
-    case "--beat-angle": p.beatAngle = Double(v) ?? p.beatAngle
-    case "--split": p.split = Double(v) ?? p.split
-    case "--wobble": p.wobble = Double(v) ?? p.wobble
-    case "--wobble-len": p.wobbleLen = Double(v) ?? p.wobbleLen
-    case "--stripe-wave": p.stripeWave = Double(v) ?? p.stripeWave
-    case "--tear": p.tear = Double(v) ?? p.tear
-    case "--grain": p.grain = Double(v) ?? p.grain
-    case "--blur": p.blur = Int(v) ?? p.blur
-    case "--intensity": p.intensity = Double(v) ?? p.intensity
-    case "--recursion": p.recursion = v == "inf" ? .infinity : (Double(v) ?? p.recursion)
-    case "--mirror-scale": p.mScale = Double(v) ?? p.mScale
-    case "--mirror-angle": p.mAngle = Double(v) ?? p.mAngle
-    case "--mirror-curve": p.mCurve = Double(v) ?? p.mCurve
-    case "--mirror-curve-dir": p.mCurveDir = Double(v) ?? p.mCurveDir
-    case "--mirror-fade": p.mFade = Double(v) ?? p.mFade
-    case "--mirror-frame": p.mFrame = Double(v) ?? p.mFrame
-    case "--seed": p.seed = Double(v) ?? p.seed
-    case "--width": p.maxWidth = Int(v) ?? p.maxWidth
+    case "--period": p.period = num(v, a)
+    case "--angle": p.angle = num(v, a)
+    case "--period2": p.period2 = num(v, a)
+    case "--angle2": p.angle2 = num(v, a)
+    case "--halftone": p.halftone = num(v, a)
+    case "--duty": p.duty = num(v, a)
+    case "--contrast": p.contrast = num(v, a)
+    case "--color": p.color = oneOf(v, a, ["mono", "duotone", "rgb", "keep"])
+    case "--warp": p.warp = num(v, a)
+    case "--blend": p.blend = num(v, a)
+    case "--mode": p.mode = oneOf(v, a, ["crt", "screen"])
+    case "--stripe": p.stripe = num(v, a)
+    case "--stripe-angle": p.stripeAngle = num(v, a)
+    case "--stripe-amt": p.stripeAmt = num(v, a)
+    case "--sharp": p.stripeSharp = num(v, a)
+    case "--beat-period": p.beatPeriod = num(v, a)
+    case "--beat-amt": p.beatAmt = num(v, a)
+    case "--beat-angle": p.beatAngle = num(v, a)
+    case "--split": p.split = num(v, a)
+    case "--wobble": p.wobble = num(v, a)
+    case "--wobble-len": p.wobbleLen = num(v, a)
+    case "--stripe-wave": p.stripeWave = num(v, a)
+    case "--tear": p.tear = num(v, a)
+    case "--grain": p.grain = num(v, a)
+    case "--blur": p.blur = int(v, a)
+    case "--intensity": p.intensity = num(v, a)
+    case "--recursion": p.recursion = v == "inf" ? .infinity : (num(v, a))
+    case "--mirror-scale": p.mScale = num(v, a)
+    case "--mirror-angle": p.mAngle = num(v, a)
+    case "--mirror-curve": p.mCurve = num(v, a)
+    case "--mirror-curve-dir": p.mCurveDir = num(v, a)
+    case "--mirror-fade": p.mFade = num(v, a)
+    case "--mirror-frame": p.mFrame = num(v, a)
+    case "--seed": p.seed = num(v, a)
+    case "--width": p.maxWidth = int(v, a)
     default: usage()
     }
     i += 2
 }
+if p.stripe <= 0 || p.period <= 0 { bad("--stripe and --period must be > 0") }
+if p.recursion > 0 && !(p.mScale > 0 && p.mScale < 1) { bad("--mirror-scale must be between 0 and 1 (exclusive)") }
 var isDir: ObjCBool = false
 FileManager.default.fileExists(atPath: inPath, isDirectory: &isDir)
 let files: [(String, String)]
