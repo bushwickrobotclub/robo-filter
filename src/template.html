@@ -58,7 +58,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #mname{margin-top:8px;word-break:break-all}#modal p{color:var(--muted);font-size:12px}
 #smodal label{font-size:12px}#smodal input[type=text]{width:100%;margin:4px 0 10px;padding:8px;background:var(--field);border:2px solid var(--line);border-radius:4px;font-size:14px}
 #smodal select{margin:4px 0 8px}#smodal small{display:block;margin-bottom:10px}#smodal small[hidden]{display:none}
-.row{display:flex;gap:8px}#smodal .primary,#modal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
+.row{display:flex;gap:8px}#smodal .primary,#modal .primary,#rmodal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
 #knobs,#mknobs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 4px;margin-top:8px}
 .knob{text-align:center;user-select:none;outline:none}
 .knob svg{width:58px;height:58px;cursor:ns-resize;display:block;margin:0 auto;touch-action:none}
@@ -128,7 +128,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <p>{{use_note}}</p>
  <div class="row"><button id="mno">{{cancel}}</button><button id="mok" class="primary">{{use_ok}}</button></div></div></div>
 <div id="smodal" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
- <div class="card"><h2 id="stitle">{{save_dlg}}</h2>
+ <div class="card"><h2 id="stitle" tabindex="-1">{{save_dlg}}</h2>
  <label>{{file_name}}<input id="sname" type="text" spellcheck="false" autocomplete="off"></label>
  <label>{{format}} <select id="fmt" aria-label="{{format_aria}}" title="{{format_aria}}">
   <option value="png">{{f_png}}</option>
@@ -143,7 +143,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <div class="row"><button id="sno">{{cancel}}</button><button id="sok" class="primary">{{save_ok}}</button></div></div></div>
 <div id="rmodal" hidden role="dialog" aria-modal="true" aria-labelledby="rtitle">
  <div class="card"><h2 id="rtitle">{{result_title}}</h2><img id="rimg" alt=""><div id="rname"></div><p>{{hold_to_save}}</p><p id="rhint"></p>
- <div class="row"><button id="rclose">{{close}}</button><a id="rdl" role="button">{{download}}</a></div></div></div>
+ <div class="row"><button id="rclose">{{close}}</button><button id="rshare" class="primary" hidden>{{share}}</button><a id="rdl">{{download}}</a></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
 const T = {{T_JSON}};
@@ -383,17 +383,40 @@ const MAX_PX = 4096*4096;
 function saveWidth(){ let W = img.width; while (W > 1 && W * Math.round(img.height*W/img.width) > MAX_PX) W = Math.min(W - 1, Math.floor(W * Math.sqrt(MAX_PX / (W * Math.round(img.height*W/img.width))))); return W; }
 const TOUCH = () => matchMedia('(pointer: coarse)').matches;
 const INAPP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|Snapchat|MicroMessenger|\bLine\//i.test(navigator.userAgent);   // in-app browsers cannot name or keep downloads
-let prepared = null, preparedFmt = '';
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);   // iPadOS says "Mac"
+const ANDROID = /Android/i.test(navigator.userAgent);
+const CAN_SHARE = () => !!(navigator.share && navigator.canShare);
+// The share sheet is used only on iPhone/iPad (its Save Image puts the picture in Photos) and in in-app browsers (their downloads
+// lose the name). Android Chrome's share sheet has no "save" entry, but it keeps a.download names and files land in Downloads,
+// which Gallery/Photos show, so Android browsers get the normal download.
+const useShare = (phone, handle) => phone && !handle && (IOS || INAPP);
+let prepared = null, preparedFmt = '', sizeText = '';
 const curFmt = () => Object.hasOwn(FMT, $('fmt').value) ? $('fmt').value : 'png';
 function openSave(){
   if (!img){ $('info').textContent = T.need_image; return; }
-  const phone = TOUCH();      // on a phone only PNG and JPEG (Photos can keep those), and Save opens the share sheet
+  const phone = TOUCH();      // on a phone only PNG and JPEG (Photos can keep those)
   for (const o of $('fmt').options){ const ok = !phone || o.value === 'png' || o.value === 'jpeg'; o.hidden = !ok; o.disabled = !ok; }
   if (phone && !['png', 'jpeg'].includes($('fmt').value)) $('fmt').value = 'png';
-  $('shint').hidden = phone ? false : CAN_PICK; $('shint').textContent = phone ? (INAPP ? T.photos_hint + ' ' + T.inapp_hint : T.photos_hint) : T.dl_hint;
-  $('sname').value = stem(); $('sinfo').textContent = fmt(T.full_size, {w: img.width, h: img.height}); lastFocus = document.activeElement;
-  $('smodal').hidden = false; $('sname').focus(); $('sname').select();
-  setTimeout(prepare, 60);    // encode while she types the name, so the share sheet can open right on the tap (browsers want it inside the gesture)
+  let hint = phone ? [IOS && CAN_SHARE() ? T.photos_hint_ios : ANDROID && !INAPP ? T.photos_hint_android : '', INAPP ? T.inapp_hint : ''].filter(Boolean).join(' ') : '';
+  if (!hint && (phone || !CAN_PICK)) hint = T.dl_hint;
+  $('shint').hidden = !hint; $('shint').textContent = hint;
+  sizeText = fmt(T.full_size, {w: img.width, h: img.height});
+  $('sname').value = stem(); $('sinfo').textContent = sizeText; lastFocus = document.activeElement;
+  $('smodal').hidden = false;
+  if (phone) $('stitle').focus();   // no keyboard popping up on a phone while the picture is being prepared
+  else { $('sname').focus(); $('sname').select(); }
+  prepareInDialog();
+}
+// Encode while the dialog is open, so the share sheet can open right on the tap (browsers want it inside the gesture).
+// The size line says "preparing…" until it is ready; the render is synchronous, so it starts after that text has painted.
+function prepareInDialog(){
+  const f = curFmt(); if (prepared && preparedFmt === f) return;
+  $('sinfo').textContent = T.preparing;
+  requestAnimationFrame(() => setTimeout(() => {
+    if ($('smodal').hidden) return;                 // closed (Escape, Cancel) before it started: prepare nothing
+    prepare(); const p = prepared;
+    p.then(() => { if (prepared === p && !$('smodal').hidden) $('sinfo').textContent = sizeText; });
+  }, 0));
 }
 function closeSave(keep){ $('smodal').hidden = true; if (!keep){ prepared = null; preparedFmt = ''; } if (lastFocus) lastFocus.focus(); }
 const MIME = {png:'image/png', jpeg:'image/jpeg', webp:'image/webp', qoi:'application/octet-stream', ff:'application/octet-stream', ppm:'image/x-portable-pixmap'};
@@ -406,6 +429,7 @@ async function encodeSave(f){        // -> {blob, ext, note}
   const W = saveWidth(), c = document.createElement('canvas'); render(c, W);
   if (!c.width || !c.height) throw new Error(T.err_canvas);
   const note = W < img.width ? fmt(T.scaled, {w: c.width, h: c.height}) : '';
+  if (f === 'jpeg'){ const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }   // JPEG has no alpha: transparent parts turn white, not black
   if (f === 'png' || f === 'webp' || f === 'jpeg'){
     const b = await new Promise(r => c.toBlob(r, MIME[f], 0.95));
     if (!b) throw new Error(T.err_encode);
@@ -417,19 +441,24 @@ async function encodeSave(f){        // -> {blob, ext, note}
   return {blob: new Blob([bytes], {type: MIME[f]}), ext: FMT[f], note};
 }
 function prepare(){ const f = curFmt(); if (prepared && preparedFmt === f) return; preparedFmt = f; prepared = encodeSave(f).catch(e => ({error: e})); }
-$('fmt').addEventListener('change', () => { if (!$('smodal').hidden) prepare(); });
-async function shareFile(blob, name){       // the share sheet is how a web page reaches Photos: iPhone "Save Image", Android "Save to device"
+$('fmt').addEventListener('change', () => { if (!$('smodal').hidden) prepareInDialog(); });
+async function shareFile(blob, name){       // the share sheet is how a web page reaches Photos on iPhone ("Save Image")
   try { const file = new File([blob], name, {type: blob.type}); if (!navigator.canShare || !navigator.canShare({files: [file]})) return 'no'; await navigator.share({files: [file], title: name}); return 'shared'; }
   catch (e){ return e && e.name === 'AbortError' ? 'cancel' : 'no'; }
 }
-let resultUrl = '';
-function showResult(blob, name){              // fallback where sharing is unavailable (in-app browsers): touch and hold the picture
-  if (resultUrl) URL.revokeObjectURL(resultUrl); resultUrl = URL.createObjectURL(blob);
+let resultUrl = '', result = null;
+// Fallback when the share sheet did not open (no sharing in in-app browsers, or the tap's gesture expired while encoding):
+// touch and hold the picture, the download link, and a Share button (a fresh tap, so sharing is allowed again).
+function showResult(blob, name){
+  if (resultUrl) URL.revokeObjectURL(resultUrl); resultUrl = URL.createObjectURL(blob); result = {blob, name};
   $('rimg').src = resultUrl; $('rimg').alt = name; $('rdl').href = resultUrl; $('rdl').download = name; $('rname').textContent = name;
+  let canShare = false; try { canShare = CAN_SHARE() && navigator.canShare({files: [new File([blob], name, {type: blob.type})]}); } catch {}
+  $('rshare').hidden = !canShare;
   $('rhint').textContent = INAPP ? T.inapp_hint : ''; lastFocus = document.activeElement; $('rmodal').hidden = false; $('rclose').focus();
 }
-function closeResult(){ $('rmodal').hidden = true; $('rimg').removeAttribute('src'); if (resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl = ''; } if (lastFocus) lastFocus.focus(); }
+function closeResult(){ $('rmodal').hidden = true; $('rimg').removeAttribute('src'); result = null; if (resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl = ''; } if (lastFocus) lastFocus.focus(); }
 $('rclose').onclick = closeResult;
+$('rshare').onclick = async () => { if (!result) return; const r = await shareFile(result.blob, result.name); if (r === 'shared'){ closeResult(); $('info').textContent = T.shared; } };
 $('rmodal').addEventListener('keydown', e => { trapTab(e, $('rmodal')); if (e.key === 'Escape') closeResult(); });
 $('rmodal').addEventListener('click', e => { if (e.target === $('rmodal')) closeResult(); });
 async function doSave(){
@@ -449,7 +478,7 @@ async function doSave(){
     const res = await prepared; prepared = null; preparedFmt = '';
     if (res.error) throw res.error;
     const {blob, ext, note} = res;
-    if (phone && !handle){
+    if (useShare(phone, handle)){
       const r = await shareFile(blob, base + ext);
       if (r === 'shared'){ $('info').textContent = T.shared; return; }
       if (r === 'cancel'){ $('info').textContent = ''; return; }
@@ -462,7 +491,7 @@ async function doSave(){
 }
 $('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = () => closeSave();
 // Keep Tab inside an open dialog (aria-modal promises that).
-function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button')].filter(x => !x.disabled && x.offsetParent);
+function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button,a[href]')].filter(x => !x.disabled && x.offsetParent);
   if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 $('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });

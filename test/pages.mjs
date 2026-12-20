@@ -77,23 +77,69 @@ for (const [file, lang, variant] of PAGES) {
     ok(r.all[r.all.length - 1] === 800 && r.canvasW === 800, `${tag}: a full-size frame replaces it when you stop (canvas ${r.canvasW}px)`);
     ok(r.ratio > 3, `${tag}: a small frame costs under a third of a full one (x${r.ratio.toFixed(1)} faster)`);
     await pc.close(); }
-  // saving on a phone goes to Photos via the share sheet (named file), or, where sharing is unavailable, a touch-and-hold picture
-  for (const mode of ['share', 'fallback']) {
-    const mc = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true }); const mp = await mc.newPage(); const merrs = []; mp.on('pageerror', e => merrs.push(e.message));
-    await mp.addInitScript(m => { window.__shared = []; if (m === 'share') { navigator.canShare = d => !!(d && d.files && d.files.length); navigator.share = async d => { window.__shared.push(d.files[0].name + ':' + d.files[0].type + ':' + d.files[0].size); }; }
-      else { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } }, mode);
+  // saving on a phone: iPhone uses the share sheet (named file, its Save Image puts it in Photos); Android Chrome downloads normally
+  // (right name, Downloads folder, shows in Gallery/Photos); an in-app browser without sharing gets a touch-and-hold picture;
+  // if the share sheet refuses (the tap's gesture expired while encoding), the same dialog offers a Share button (a fresh tap).
+  const L = lang === 'en' ? en : es;
+  const UA = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+               android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+               inapp: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0' };
+  for (const mode of ['iphone', 'android', 'inapp', 'retry']) {
+    const ua = UA[mode] || UA.iphone, platform = mode === 'android' ? 'Linux armv8l' : 'iPhone';
+    const mc = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true, userAgent: ua }); const mp = await mc.newPage(); const merrs = []; mp.on('pageerror', e => merrs.push(e.message));
+    await mp.addInitScript(([m, plat]) => { window.__shared = []; Object.defineProperty(navigator, 'platform', { get: () => plat, configurable: true });
+      if (m === 'inapp') { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); }
+      else { let n = 0; navigator.canShare = d => !!(d && d.files && d.files.length);
+        navigator.share = async d => { if (m === 'retry' && n++ === 0) throw new DOMException('gesture expired', 'NotAllowedError'); window.__shared.push(d.files[0].name + ':' + d.files[0].type + ':' + d.files[0].size); }; } }, [mode, platform]);
     await mp.goto(pathToFileURL(join(root, file)).href); await mp.waitForTimeout(100);
     await mp.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; c.getContext('2d').fillRect(0, 0, 600, 400); img = c; img.name = 'photo.jpg'; });
-    await mp.click('#save'); await mp.waitForTimeout(150);
-    const opts = await mp.evaluate(() => [...document.querySelectorAll('#fmt option')].filter(o => !o.hidden && !o.disabled).map(o => o.value));
-    if (mode === 'share') ok(opts.join() === 'png,jpeg', `${tag}: on a phone the format list is PNG and JPEG only (${opts.join()})`);
-    await mp.fill('#sname', 'my pic'); await mp.click('#sok'); await mp.waitForTimeout(700);
-    if (mode === 'share') { const sh = await mp.evaluate(() => window.__shared); ok(sh.length === 1 && /^my pic\.png:image\/png:\d+$/.test(sh[0]), `${tag}: Save opens the share sheet with the named file (${sh[0]})`); }
-    else { const vis = await mp.evaluate(() => !document.getElementById('rmodal').hidden && document.getElementById('rimg').src.startsWith('blob:') && document.getElementById('rdl').download);
-      ok(vis === 'my pic.png', `${tag}: without sharing, a touch-and-hold picture dialog opens (${vis})`); }
+    const open = await mp.evaluate(() => { document.getElementById('save').click(); return { info: document.getElementById('sinfo').textContent, focus: document.activeElement.id }; });
+    const size = L.full_size.replace('{w}', 600).replace('{h}', 400);
+    if (mode === 'iphone') {
+      ok(open.info === L.preparing, `${tag}: while the image is prepared the dialog says "${open.info}"`);
+      ok(open.focus !== 'sname', `${tag}: on a phone the name field is not focused on open (no keyboard while preparing; focus on #${open.focus})`);
+    }
+    const back = await mp.waitForFunction(s => document.getElementById('sinfo').textContent === s, size, { timeout: 3000 }).then(() => true, () => false);
+    if (mode === 'iphone') ok(back, `${tag}: then the size line comes back ("${size}")`);
+    const st = await mp.evaluate(() => ({ opts: [...document.querySelectorAll('#fmt option')].filter(o => !o.hidden && !o.disabled).map(o => o.value).join(), hint: document.getElementById('shint').hidden ? '' : document.getElementById('shint').textContent }));
+    if (mode === 'iphone') { ok(st.opts === 'png,jpeg', `${tag}: on a phone the format list is PNG and JPEG only (${st.opts})`); ok(st.hint === L.photos_hint_ios, `${tag}: iPhone hint says to choose Save Image`); }
+    if (mode === 'android') ok(st.hint === L.photos_hint_android, `${tag}: Android hint says Downloads, Gallery/Photos`);
+    if (mode === 'inapp') ok(st.hint === L.inapp_hint, `${tag}: in-app hint says to open the page in Safari or Chrome`);
+    await mp.fill('#sname', 'my pic');
+    if (mode === 'android') {
+      const dl = mp.waitForEvent('download', { timeout: 3000 }).catch(() => null); await mp.click('#sok'); const d = await dl; await mp.waitForTimeout(100);
+      const sh = await mp.evaluate(() => window.__shared.length);
+      ok(d && d.suggestedFilename() === 'my pic.png' && sh === 0, `${tag}: Android Chrome downloads the named file and does not open the share sheet (${d && d.suggestedFilename()}, shared ${sh})`);
+    } else { await mp.click('#sok'); await mp.waitForTimeout(700); }
+    if (mode === 'iphone') { const r = await mp.evaluate(() => ({ sh: window.__shared, info: document.getElementById('info').textContent }));
+      ok(r.sh.length === 1 && /^my pic\.png:image\/png:\d+$/.test(r.sh[0]) && r.info === L.shared, `${tag}: iPhone Save opens the share sheet with the named file (${r.sh[0]}; "${r.info}")`); }
+    if (mode === 'inapp') {
+      const vis = await mp.evaluate(() => !document.getElementById('rmodal').hidden && document.getElementById('rimg').src.startsWith('blob:') && document.getElementById('rdl').download);
+      ok(vis === 'my pic.png', `${tag}: without sharing, a touch-and-hold picture dialog opens (${vis})`);
+      ok(await mp.evaluate(() => document.getElementById('rshare').hidden), `${tag}: no Share button where sharing is unavailable`);
+      const tabs = []; for (let i = 0; i < 2; i++) { await mp.keyboard.press('Tab'); tabs.push(await mp.evaluate(() => document.activeElement.id)); }
+      ok(tabs.join() === 'rdl,rclose', `${tag}: Tab inside the picture dialog reaches the download link and wraps (${tabs.join()})`);
+    }
+    if (mode === 'retry') {
+      const r0 = await mp.evaluate(() => ({ open: !document.getElementById('rmodal').hidden, share: !document.getElementById('rshare').hidden }));
+      ok(r0.open && r0.share, `${tag}: when the share sheet refuses, the picture dialog offers a Share button (open ${r0.open}, share ${r0.share})`);
+      await mp.click('#rshare'); await mp.waitForTimeout(200);
+      const r = await mp.evaluate(() => ({ sh: window.__shared, open: !document.getElementById('rmodal').hidden, info: document.getElementById('info').textContent }));
+      ok(r.sh.length === 1 && r.sh[0].startsWith('my pic.png:image/png:') && !r.open && r.info === L.shared, `${tag}: its Share button shares the named file again and closes (${r.sh[0]})`);
+    }
     ok(merrs.length === 0, `${tag}: phone save (${mode}) has no page errors ${merrs.join(';')}`);
     await mc.close();
   }
+  // a transparent picture saved as JPEG at intensity 0 is white where it was transparent, not black
+  { const jc = await b.newContext(); const jp = await jc.newPage(); await jp.goto(pathToFileURL(join(root, file)).href); await jp.waitForTimeout(100);
+    const px = await jp.evaluate(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; c.getContext('2d').fillStyle = '#00f'; c.getContext('2d').fillRect(0, 0, 20, 20); img = c; img.name = 't'; S.intensity = 0;
+      const { blob } = await encodeSave('jpeg'); const bm = await createImageBitmap(blob); const k = document.createElement('canvas'); k.width = 40; k.height = 20; const x = k.getContext('2d'); x.drawImage(bm, 0, 0);
+      return [...x.getImageData(30, 10, 1, 1).data]; });
+    ok(px[0] > 240 && px[1] > 240 && px[2] > 240, `${tag}: transparent parts of a JPEG save are white (${px.slice(0, 3).join(',')})`);
+    const stale = await jp.evaluate(async () => { document.getElementById('save').click(); document.getElementById('smodal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise(r => setTimeout(r, 300)); return prepared === null; });
+    ok(stale, `${tag}: Escape right after opening the save dialog leaves nothing prepared`);
+    await jc.close(); }
   // translation note: exactly one on every Spanish page (the club gate's rule), none on the English pages
   const notes = html.match(/<p class="tr-note">[^<]*<\/p>/g) || [];
   const want = lang === 'es' ? `<p class="tr-note">${es._translation === 'human' ? es._tr_note_human : es._tr_note_claude}</p>` : null;

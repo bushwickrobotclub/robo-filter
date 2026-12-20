@@ -63,7 +63,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #mname{margin-top:8px;word-break:break-all}#modal p{color:var(--muted);font-size:12px}
 #smodal label{font-size:12px}#smodal input[type=text]{width:100%;margin:4px 0 10px;padding:8px;background:var(--field);border:2px solid var(--line);border-radius:4px;font-size:14px}
 #smodal select{margin:4px 0 8px}#smodal small{display:block;margin-bottom:10px}#smodal small[hidden]{display:none}
-.row{display:flex;gap:8px}#smodal .primary,#modal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
+.row{display:flex;gap:8px}#smodal .primary,#modal .primary,#rmodal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
 #knobs,#mknobs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 4px;margin-top:8px}
 .knob{text-align:center;user-select:none;outline:none}
 .knob svg{width:58px;height:58px;cursor:ns-resize;display:block;margin:0 auto;touch-action:none}
@@ -133,7 +133,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <p>Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.</p>
  <div class="row"><button id="mno">Cancelar</button><button id="mok" class="primary">Usar esta imagen</button></div></div></div>
 <div id="smodal" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
- <div class="card"><h2 id="stitle">Guardar imagen</h2>
+ <div class="card"><h2 id="stitle" tabindex="-1">Guardar imagen</h2>
  <label>Nombre del archivo<input id="sname" type="text" spellcheck="false" autocomplete="off"></label>
  <label>Formato <select id="fmt" aria-label="formato de archivo" title="formato de archivo">
   <option value="png">PNG · sin pérdida, aburrido, perfecto</option>
@@ -148,10 +148,10 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
  <div class="row"><button id="sno">Cancelar</button><button id="sok" class="primary">Guardar</button></div></div></div>
 <div id="rmodal" hidden role="dialog" aria-modal="true" aria-labelledby="rtitle">
  <div class="card"><h2 id="rtitle">Guardar en Fotos</h2><img id="rimg" alt=""><div id="rname"></div><p>Mantén pulsada la imagen y elige Guardar en Fotos (iPhone) o Descargar imagen (Android).</p><p id="rhint"></p>
- <div class="row"><button id="rclose">Cerrar</button><a id="rdl" role="button">descargar</a></div></div></div>
+ <div class="row"><button id="rclose">Cerrar</button><button id="rshare" class="primary" hidden>Compartir</button><a id="rdl">descargar</a></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
-const T = {"save_title":"Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)","save":"GUARDAR","show_orig":"ver original","cap_orig":"mostrando el original","copy":"copiar ajustes (opciones de la línea de comandos)","appfx":"aplicar el filtro también a la app (75%)","reset":"restablecer","cap_pic":"imagen: 100% del filtro","cap_rest":"· el resto de la app lleva 75%","upload":"⇪ subir imagen","tsave_title":"Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)","tsave":"guardar como plantilla","tdel_title":"Borrar la plantilla elegida","texp":"exportar plantillas","timp":"importar plantillas","preset_aria":"ajuste preestablecido o plantilla","bigknob_title":"Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar.","scramble_title":"Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.","scramble":"🎲 mezclar diales","unscramble_title":"Deshacer la última mezcla","unscramble":"↶ deshacer","mirror_sum":"espejo infinito","mirror_note":"(recursión de 0 a ∞, logarítmica)","fine_sum":"diales finos","fine_note":"(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)","drag_hint":"suelta para cargar una imagen","use_title":"¿Usar esta imagen?","use_alt":"vista previa de la imagen soltada","use_note":"Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.","cancel":"Cancelar","use_ok":"Usar esta imagen","save_dlg":"Guardar imagen","file_name":"Nombre del archivo","format":"Formato","format_aria":"formato de archivo","f_png":"PNG · sin pérdida, aburrido, perfecto","f_webp":"WebP · abierto, pequeño","f_qoi":"QOI · \"bastante bien\", sin pérdida, código diminuto","f_ff":"farbfeld · estilo suckless, RGBA de 16 bits","f_ppm":"PPM · netpbm, se lee a mano","save_ok":"Guardar","d_stripeAmt":"fuerza de las rayas","d_stripe":"tamaño de las rayas (período px)","d_stripeAngle":"ángulo de las rayas °","d_stripeSharp":"nitidez de las rayas","d_stripeWave":"ondulación de las rayas px","d_beatAmt":"batido (2.ª rejilla)","d_beatPeriod":"tamaño del batido (período px)","d_beatAngle":"ángulo del batido °","d_split":"borde rojo/cian px","d_wobble":"temblor de la imagen px","d_tear":"rasgado VHS px","d_blur":"enfoque suave","d_grain":"grano","d_seed":"semilla","d_mDepth":"recursión  0…∞","d_mScale":"escala por nivel","d_mAngle":"ángulo por nivel °","d_mCurve":"curva (deriva)","d_mCurveDir":"dirección de la curva °","d_mFade":"desvanecer por nivel","d_mFrame":"marco del espejo","d_intensity":"Intensidad (seco/húmedo)","off":"apagado","value_word":"valor","no_store":"no se pudo guardar: este navegador bloquea el almacenamiento o está lleno (¿modo privado?). Exporta las plantillas para conservarlas.","custom":"(a medida)","presets":"ajustes preestablecidos","my_templates":"mis plantillas","name_prompt":"Ponle nombre a esta plantilla:","saved_t":"plantilla \"{name}\" guardada","pick_to_delete":"elige una de tus plantillas para borrarla","del_confirm":"¿Borrar la plantilla \"{n}\"?","no_templates":"no hay plantillas en ese archivo","imported":"{n} plantilla(s) importada(s)","skipped":", se omitieron {skipped} que no eran plantillas de robo-filter","bad_file":"no se pudo leer ese archivo (no es un JSON de plantillas de robo-filter)","copied":"comando copiado","copy_prompt":"Copia este comando:","need_image":"primero sube o suelta una imagen","dl_hint":"Tu navegador guarda en su carpeta de Descargas. Para elegir la carpeta cada vez: Firefox → Ajustes → General → Descargas → \"Preguntar siempre dónde guardar los archivos\".","full_size":"{w}×{h}, tamaño completo","saved_to":"guardado en {name}","saved_dl":"{name} guardado en tu carpeta de Descargas ({kb} KB)","saving":"guardando…","err_canvas":"el navegador no pudo crear un lienzo tan grande","scaled":" · reducido a {w}×{h}, el límite de tamaño de este navegador","err_encode":"el navegador no pudo codificar la imagen","webp_png":" · este navegador no puede escribir WebP, así que es un PNG","save_fail":"no se pudo guardar: {why}","err_memory":"no hay memoria suficiente para ese formato a este tamaño (prueba con PNG)","err_unknown":"error desconocido","cant_open":"no se pudo abrir \"{name}\" como imagen","not_image":"\"{name}\" no es una imagen","p_ig_moire":"ig-moire","p_ig_subtle":"ig-sutil","p_ig_strong":"ig-fuerte","p_logo_max":"logo (máx.)","f_jpeg":"JPEG · pequeño, funciona en todas partes","photos_hint":"En el teléfono, Guardar abre el menú de compartir: elige Guardar imagen (iPhone) o Guardar en el dispositivo (Android) para poner la imagen en Fotos.","inapp_hint":"Estás en un navegador integrado (como el de Instagram), que no puede nombrar ni conservar descargas. Abre esta página en Safari o Chrome para un mejor resultado.","shared":"compartido: elige Guardar imagen para conservarla en Fotos","result_title":"Guardar en Fotos","hold_to_save":"Mantén pulsada la imagen y elige Guardar en Fotos (iPhone) o Descargar imagen (Android).","close":"Cerrar","download":"descargar","hold_info":"mantén pulsada la imagen para guardarla"};
+const T = {"save_title":"Guardar la imagen en tamaño completo (también ⌘S / Ctrl+S)","save":"GUARDAR","show_orig":"ver original","cap_orig":"mostrando el original","copy":"copiar ajustes (opciones de la línea de comandos)","appfx":"aplicar el filtro también a la app (75%)","reset":"restablecer","cap_pic":"imagen: 100% del filtro","cap_rest":"· el resto de la app lleva 75%","upload":"⇪ subir imagen","tsave_title":"Guarda los ajustes actuales como una plantilla con nombre (se queda en este navegador)","tsave":"guardar como plantilla","tdel_title":"Borrar la plantilla elegida","texp":"exportar plantillas","timp":"importar plantillas","preset_aria":"ajuste preestablecido o plantilla","bigknob_title":"Mezcla seco/húmedo: cuánto de la imagen con filtro se mezcla sobre el original. El 100 es la luz divina: se puede acercar, no alcanzar.","scramble_title":"Cambia al azar todos los diales y deslizadores menos la Intensidad. Mayús + clic = un empujón suave.","scramble":"🎲 mezclar diales","unscramble_title":"Deshacer la última mezcla","unscramble":"↶ deshacer","mirror_sum":"espejo infinito","mirror_note":"(recursión de 0 a ∞, logarítmica)","fine_sum":"diales finos","fine_note":"(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)","drag_hint":"suelta para cargar una imagen","use_title":"¿Usar esta imagen?","use_alt":"vista previa de la imagen soltada","use_note":"Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.","cancel":"Cancelar","use_ok":"Usar esta imagen","save_dlg":"Guardar imagen","file_name":"Nombre del archivo","format":"Formato","format_aria":"formato de archivo","f_png":"PNG · sin pérdida, aburrido, perfecto","f_webp":"WebP · abierto, pequeño","f_qoi":"QOI · \"bastante bien\", sin pérdida, código diminuto","f_ff":"farbfeld · estilo suckless, RGBA de 16 bits","f_ppm":"PPM · netpbm, se lee a mano","save_ok":"Guardar","d_stripeAmt":"fuerza de las rayas","d_stripe":"tamaño de las rayas (período px)","d_stripeAngle":"ángulo de las rayas °","d_stripeSharp":"nitidez de las rayas","d_stripeWave":"ondulación de las rayas px","d_beatAmt":"batido (2.ª rejilla)","d_beatPeriod":"tamaño del batido (período px)","d_beatAngle":"ángulo del batido °","d_split":"borde rojo/cian px","d_wobble":"temblor de la imagen px","d_tear":"rasgado VHS px","d_blur":"enfoque suave","d_grain":"grano","d_seed":"semilla","d_mDepth":"recursión  0…∞","d_mScale":"escala por nivel","d_mAngle":"ángulo por nivel °","d_mCurve":"curva (deriva)","d_mCurveDir":"dirección de la curva °","d_mFade":"desvanecer por nivel","d_mFrame":"marco del espejo","d_intensity":"Intensidad (seco/húmedo)","off":"apagado","value_word":"valor","no_store":"no se pudo guardar: este navegador bloquea el almacenamiento o está lleno (¿modo privado?). Exporta las plantillas para conservarlas.","custom":"(a medida)","presets":"ajustes preestablecidos","my_templates":"mis plantillas","name_prompt":"Ponle nombre a esta plantilla:","saved_t":"plantilla \"{name}\" guardada","pick_to_delete":"elige una de tus plantillas para borrarla","del_confirm":"¿Borrar la plantilla \"{n}\"?","no_templates":"no hay plantillas en ese archivo","imported":"{n} plantilla(s) importada(s)","skipped":", se omitieron {skipped} que no eran plantillas de robo-filter","bad_file":"no se pudo leer ese archivo (no es un JSON de plantillas de robo-filter)","copied":"comando copiado","copy_prompt":"Copia este comando:","need_image":"primero sube o suelta una imagen","dl_hint":"Tu navegador guarda en su carpeta de Descargas. Para elegir la carpeta cada vez: Firefox → Ajustes → General → Descargas → \"Preguntar siempre dónde guardar los archivos\".","full_size":"{w}×{h}, tamaño completo","saved_to":"guardado en {name}","saved_dl":"{name} guardado en tu carpeta de Descargas ({kb} KB)","saving":"guardando…","err_canvas":"el navegador no pudo crear un lienzo tan grande","scaled":" · reducido a {w}×{h}, el límite de tamaño de este navegador","err_encode":"el navegador no pudo codificar la imagen","webp_png":" · este navegador no puede escribir WebP, así que es un PNG","save_fail":"no se pudo guardar: {why}","err_memory":"no hay memoria suficiente para ese formato a este tamaño (prueba con PNG)","err_unknown":"error desconocido","cant_open":"no se pudo abrir \"{name}\" como imagen","not_image":"\"{name}\" no es una imagen","p_ig_moire":"ig-moire","p_ig_subtle":"ig-sutil","p_ig_strong":"ig-fuerte","p_logo_max":"logo (máx.)","f_jpeg":"JPEG · pequeño, funciona en todas partes","photos_hint_ios":"En iPhone, Guardar abre el menú de compartir: elige Guardar imagen para poner la imagen en Fotos.","photos_hint_android":"En Android, Guardar pone la imagen en tu carpeta de Descargas, y aparece en Galería o Fotos.","inapp_hint":"Estás en un navegador integrado (como el de Instagram), que no puede nombrar ni conservar descargas. Abre esta página en Safari o Chrome para un mejor resultado.","shared":"se envió al menú de compartir","result_title":"Guardar en Fotos","hold_to_save":"Mantén pulsada la imagen y elige Guardar en Fotos (iPhone) o Descargar imagen (Android).","close":"Cerrar","download":"descargar","hold_info":"mantén pulsada la imagen para guardarla","preparing":"preparando…","share":"Compartir"};
 const fmt = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
 const K = [ // key, label, min, max, step, default (the IG look), [unused]
@@ -388,17 +388,40 @@ const MAX_PX = 4096*4096;
 function saveWidth(){ let W = img.width; while (W > 1 && W * Math.round(img.height*W/img.width) > MAX_PX) W = Math.min(W - 1, Math.floor(W * Math.sqrt(MAX_PX / (W * Math.round(img.height*W/img.width))))); return W; }
 const TOUCH = () => matchMedia('(pointer: coarse)').matches;
 const INAPP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|Snapchat|MicroMessenger|\bLine\//i.test(navigator.userAgent);   // in-app browsers cannot name or keep downloads
-let prepared = null, preparedFmt = '';
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);   // iPadOS says "Mac"
+const ANDROID = /Android/i.test(navigator.userAgent);
+const CAN_SHARE = () => !!(navigator.share && navigator.canShare);
+// The share sheet is used only on iPhone/iPad (its Save Image puts the picture in Photos) and in in-app browsers (their downloads
+// lose the name). Android Chrome's share sheet has no "save" entry, but it keeps a.download names and files land in Downloads,
+// which Gallery/Photos show, so Android browsers get the normal download.
+const useShare = (phone, handle) => phone && !handle && (IOS || INAPP);
+let prepared = null, preparedFmt = '', sizeText = '';
 const curFmt = () => Object.hasOwn(FMT, $('fmt').value) ? $('fmt').value : 'png';
 function openSave(){
   if (!img){ $('info').textContent = T.need_image; return; }
-  const phone = TOUCH();      // on a phone only PNG and JPEG (Photos can keep those), and Save opens the share sheet
+  const phone = TOUCH();      // on a phone only PNG and JPEG (Photos can keep those)
   for (const o of $('fmt').options){ const ok = !phone || o.value === 'png' || o.value === 'jpeg'; o.hidden = !ok; o.disabled = !ok; }
   if (phone && !['png', 'jpeg'].includes($('fmt').value)) $('fmt').value = 'png';
-  $('shint').hidden = phone ? false : CAN_PICK; $('shint').textContent = phone ? (INAPP ? T.photos_hint + ' ' + T.inapp_hint : T.photos_hint) : T.dl_hint;
-  $('sname').value = stem(); $('sinfo').textContent = fmt(T.full_size, {w: img.width, h: img.height}); lastFocus = document.activeElement;
-  $('smodal').hidden = false; $('sname').focus(); $('sname').select();
-  setTimeout(prepare, 60);    // encode while she types the name, so the share sheet can open right on the tap (browsers want it inside the gesture)
+  let hint = phone ? [IOS && CAN_SHARE() ? T.photos_hint_ios : ANDROID && !INAPP ? T.photos_hint_android : '', INAPP ? T.inapp_hint : ''].filter(Boolean).join(' ') : '';
+  if (!hint && (phone || !CAN_PICK)) hint = T.dl_hint;
+  $('shint').hidden = !hint; $('shint').textContent = hint;
+  sizeText = fmt(T.full_size, {w: img.width, h: img.height});
+  $('sname').value = stem(); $('sinfo').textContent = sizeText; lastFocus = document.activeElement;
+  $('smodal').hidden = false;
+  if (phone) $('stitle').focus();   // no keyboard popping up on a phone while the picture is being prepared
+  else { $('sname').focus(); $('sname').select(); }
+  prepareInDialog();
+}
+// Encode while the dialog is open, so the share sheet can open right on the tap (browsers want it inside the gesture).
+// The size line says "preparing…" until it is ready; the render is synchronous, so it starts after that text has painted.
+function prepareInDialog(){
+  const f = curFmt(); if (prepared && preparedFmt === f) return;
+  $('sinfo').textContent = T.preparing;
+  requestAnimationFrame(() => setTimeout(() => {
+    if ($('smodal').hidden) return;                 // closed (Escape, Cancel) before it started: prepare nothing
+    prepare(); const p = prepared;
+    p.then(() => { if (prepared === p && !$('smodal').hidden) $('sinfo').textContent = sizeText; });
+  }, 0));
 }
 function closeSave(keep){ $('smodal').hidden = true; if (!keep){ prepared = null; preparedFmt = ''; } if (lastFocus) lastFocus.focus(); }
 const MIME = {png:'image/png', jpeg:'image/jpeg', webp:'image/webp', qoi:'application/octet-stream', ff:'application/octet-stream', ppm:'image/x-portable-pixmap'};
@@ -411,6 +434,7 @@ async function encodeSave(f){        // -> {blob, ext, note}
   const W = saveWidth(), c = document.createElement('canvas'); render(c, W);
   if (!c.width || !c.height) throw new Error(T.err_canvas);
   const note = W < img.width ? fmt(T.scaled, {w: c.width, h: c.height}) : '';
+  if (f === 'jpeg'){ const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }   // JPEG has no alpha: transparent parts turn white, not black
   if (f === 'png' || f === 'webp' || f === 'jpeg'){
     const b = await new Promise(r => c.toBlob(r, MIME[f], 0.95));
     if (!b) throw new Error(T.err_encode);
@@ -422,19 +446,24 @@ async function encodeSave(f){        // -> {blob, ext, note}
   return {blob: new Blob([bytes], {type: MIME[f]}), ext: FMT[f], note};
 }
 function prepare(){ const f = curFmt(); if (prepared && preparedFmt === f) return; preparedFmt = f; prepared = encodeSave(f).catch(e => ({error: e})); }
-$('fmt').addEventListener('change', () => { if (!$('smodal').hidden) prepare(); });
-async function shareFile(blob, name){       // the share sheet is how a web page reaches Photos: iPhone "Save Image", Android "Save to device"
+$('fmt').addEventListener('change', () => { if (!$('smodal').hidden) prepareInDialog(); });
+async function shareFile(blob, name){       // the share sheet is how a web page reaches Photos on iPhone ("Save Image")
   try { const file = new File([blob], name, {type: blob.type}); if (!navigator.canShare || !navigator.canShare({files: [file]})) return 'no'; await navigator.share({files: [file], title: name}); return 'shared'; }
   catch (e){ return e && e.name === 'AbortError' ? 'cancel' : 'no'; }
 }
-let resultUrl = '';
-function showResult(blob, name){              // fallback where sharing is unavailable (in-app browsers): touch and hold the picture
-  if (resultUrl) URL.revokeObjectURL(resultUrl); resultUrl = URL.createObjectURL(blob);
+let resultUrl = '', result = null;
+// Fallback when the share sheet did not open (no sharing in in-app browsers, or the tap's gesture expired while encoding):
+// touch and hold the picture, the download link, and a Share button (a fresh tap, so sharing is allowed again).
+function showResult(blob, name){
+  if (resultUrl) URL.revokeObjectURL(resultUrl); resultUrl = URL.createObjectURL(blob); result = {blob, name};
   $('rimg').src = resultUrl; $('rimg').alt = name; $('rdl').href = resultUrl; $('rdl').download = name; $('rname').textContent = name;
+  let canShare = false; try { canShare = CAN_SHARE() && navigator.canShare({files: [new File([blob], name, {type: blob.type})]}); } catch {}
+  $('rshare').hidden = !canShare;
   $('rhint').textContent = INAPP ? T.inapp_hint : ''; lastFocus = document.activeElement; $('rmodal').hidden = false; $('rclose').focus();
 }
-function closeResult(){ $('rmodal').hidden = true; $('rimg').removeAttribute('src'); if (resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl = ''; } if (lastFocus) lastFocus.focus(); }
+function closeResult(){ $('rmodal').hidden = true; $('rimg').removeAttribute('src'); result = null; if (resultUrl){ URL.revokeObjectURL(resultUrl); resultUrl = ''; } if (lastFocus) lastFocus.focus(); }
 $('rclose').onclick = closeResult;
+$('rshare').onclick = async () => { if (!result) return; const r = await shareFile(result.blob, result.name); if (r === 'shared'){ closeResult(); $('info').textContent = T.shared; } };
 $('rmodal').addEventListener('keydown', e => { trapTab(e, $('rmodal')); if (e.key === 'Escape') closeResult(); });
 $('rmodal').addEventListener('click', e => { if (e.target === $('rmodal')) closeResult(); });
 async function doSave(){
@@ -454,7 +483,7 @@ async function doSave(){
     const res = await prepared; prepared = null; preparedFmt = '';
     if (res.error) throw res.error;
     const {blob, ext, note} = res;
-    if (phone && !handle){
+    if (useShare(phone, handle)){
       const r = await shareFile(blob, base + ext);
       if (r === 'shared'){ $('info').textContent = T.shared; return; }
       if (r === 'cancel'){ $('info').textContent = ''; return; }
@@ -467,7 +496,7 @@ async function doSave(){
 }
 $('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = () => closeSave();
 // Keep Tab inside an open dialog (aria-modal promises that).
-function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button')].filter(x => !x.disabled && x.offsetParent);
+function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button,a[href]')].filter(x => !x.disabled && x.offsetParent);
   if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 $('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
