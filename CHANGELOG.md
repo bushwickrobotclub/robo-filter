@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.3.0] - 2026-12-20
+- New: infinite mirror (recursion) stage, applied before the moiré filter. Dials: recursion (off, then 1 to 100 on a log curve, top of the dial = ∞ until the nested copy is sub-pixel), scale per level, angle per level, curve (drift amount) and curve direction, fade per level, mirror frame. Off by default. App-only (not in the CLI yet).
+
 ## [0.2.0] - 2026-12-20
 - Layout: right column holds save PNG and upload (big buttons), preset/template controls, Intensity, dials and sliders, and the drop zone at the bottom; left column keeps compare, copy settings, app-filter toggle, reset.
 - New: upload image button.

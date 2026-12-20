@@ -15,7 +15,7 @@ canvas{max-width:100%;max-height:calc(100vh - 70px)}
 h1{font-size:15px;margin:0 0 10px}
 label{display:block;margin:8px 0 0;font-size:12px;color:#b9bdc6}
 label span{float:right;color:#fff}
-#knobs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 4px;margin-top:8px}
+#knobs,#mknobs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 4px;margin-top:8px}
 .knob{text-align:center;user-select:none;touch-action:none;outline:none}
 .knob svg{width:58px;height:58px;cursor:ns-resize;display:block;margin:0 auto}
 .knob:focus-visible svg{outline:2px solid #9d8cff;border-radius:50%}
@@ -54,6 +54,7 @@ small{color:#8a8f99}
  <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
  <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
  <div id="bigknob" title="Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached."></div>
+ <details open><summary>infinite mirror <small>(recursion 0 to ∞, logarithmic)</small></summary><div id="mknobs" class="kgrid"></div></details>
  <details open><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
 <div style="flex:1"></div>
  <div id="drop">drop an image here (or anywhere)<input type="file" id="file" accept="image/*" hidden></div>
@@ -78,6 +79,19 @@ const K = [ // key, label, min, max, step, default (the IG look), [unused]
  ['seed','seed',0,50,1,7,7],
 ];
 // Presets set the LOOK (the dials). Intensity is separate: a dry/wet mix between the original picture and the filtered one.
+// Infinite mirror (recursion): the picture is nested inside itself, each copy scaled / rotated / drifted from the one before.
+const M = [ // key, label, min, max, step, default
+ ['mDepth','recursion  0…∞',0,1,.01,0],
+ ['mScale','scale per level',.3,.95,.005,.7],
+ ['mAngle','angle per level °',-45,45,.5,8],
+ ['mCurve','curve (drift)',0,.4,.005,.08],
+ ['mCurveDir','curve direction °',0,355,5,45],
+ ['mFade','fade per level',0,.9,.01,.12],
+ ['mFrame','mirror frame',0,1,.01,.35],
+];
+// recursion knob: 0 = off, then 1 … 100 on a log curve, top of the dial = ∞ (iterate until the nested copy is sub-pixel)
+const depthOf = u => u <= 0 ? 0 : u >= .995 ? Infinity : Math.max(1, Math.round(Math.pow(100, u)));
+const depthLabel = u => { const d = depthOf(u); return d === 0 ? 'off' : d === Infinity ? '∞' : d; };
 const PRESETS = {
   'ig-moire': {},
   'ig-subtle': {stripeAmt:.35,wobble:.8,beatAmt:.1,split:1.2},
@@ -85,13 +99,13 @@ const PRESETS = {
   'logo (max)': {stripeAmt:.85,stripeSharp:1.6,stripeWave:10,beatAmt:.4,split:7,wobble:3,tear:8,blur:2,grain:.08},
 };
 const INT_DEFAULT = 75;
-const S = {intensity: INT_DEFAULT}; for (const k of K) S[k[0]] = k[5];
+const S = {intensity: INT_DEFAULT}; for (const k of [...K, ...M]) S[k[0]] = k[5];
 const $ = id => document.getElementById(id);
 let img = null, hold = false, raf = 0;
 
 // UI: rotary knobs (drag up/down, wheel, arrow keys; shift = fine; double-click = reset)
 const knobs = $('knobs'), KN = {};
-function makeKnob(host, key, label, mn, mx, st, dflt, onchange){
+function makeKnob(host, key, label, mn, mx, st, dflt, onchange, fmt){
   const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role','slider');
   el.setAttribute('aria-label', label); el.setAttribute('aria-valuemin', mn); el.setAttribute('aria-valuemax', mx);
   el.innerHTML = `<svg viewBox="0 0 60 60"><path class="tr" fill="none" stroke="#3a3e46" stroke-width="4" stroke-linecap="round"/><path class="ar" fill="none" stroke="#9d8cff" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="17" fill="#2a2d33" stroke="#4a4f59"/><line class="ln" x1="30" y1="30" x2="30" y2="17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div class="nm">${label}</div><div class="vl"></div>`;
@@ -106,7 +120,7 @@ function makeKnob(host, key, label, mn, mx, st, dflt, onchange){
   const k = { update(){ const v = S[key], f = (v-mn)/(mx-mn), deg = -135+270*Math.min(Math.max(f,0),1);
       el.querySelector('.ar').setAttribute('d', f > .005 ? arc(-135,deg) : '');
       el.querySelector('.ln').setAttribute('transform', `rotate(${deg} 30 30)`);
-      el.querySelector('.vl').textContent = (+v).toFixed(dec); el.setAttribute('aria-valuenow', v); } };
+      el.querySelector('.vl').textContent = fmt ? fmt(v) : (+v).toFixed(dec); el.setAttribute('aria-valuenow', v); } };
   const set = v => { v = Math.min(Math.max(Math.round(v/st)*st, mn), mx); S[key] = v; k.update(); markCustom(); onchange(v); };
   let y0 = 0, v0 = 0;
   el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S[key]; el.focus(); e.preventDefault(); });
@@ -128,6 +142,7 @@ function makeSlider(key, label, mn, mx, st, dflt){
   KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
   $('sliders').appendChild(l);
 }
+for (const [k,label,mn,mx,st,d] of M) makeKnob($('mknobs'), k, label, mn, mx, st, d, () => schedule(), k==='mDepth' ? depthLabel : undefined);
 for (const [k,label,mn,mx,st,d] of K) SLIDERS.has(k) ? makeSlider(k, label, mn, mx, st, d) : makeKnob(knobs, k, label, mn, mx, st, d, () => schedule());
 // Presets (built-in = the dials) and user templates (the full dial state, saved in this browser's localStorage).
 const TKEY = 'brcMoireTemplates';
@@ -158,7 +173,7 @@ $('preset').addEventListener('change', e => { const v = e.target.value;
   if (v.startsWith('p:')){ for (const k of K) S[k[0]] = k[5]; Object.assign(S, PRESETS[v.slice(2)]); syncUI(); }
   else if (v.startsWith('t:')){ Object.assign(S, loadT()[v.slice(2)]); syncUI(); }
   schedule(); });
-$('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of K) S[k[0]] = k[5]; syncUI(); schedule(); };
+$('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of [...K, ...M]) S[k[0]] = k[5]; syncUI(); schedule(); };
 $('hold').onmousedown = () => { hold = true; schedule(); }; window.addEventListener('mouseup', () => { if (hold){ hold = false; schedule(); } });
 $('copy').onclick = () => { const f = `--preset ig-moire --stripe-amt ${S.stripeAmt.toFixed(2)} --stripe ${S.stripe} --stripe-angle ${S.stripeAngle} --sharp ${S.stripeSharp} --stripe-wave ${S.stripeWave.toFixed(1)} --beat-amt ${S.beatAmt.toFixed(2)} --beat-period ${S.beatPeriod} --beat-angle ${S.beatAngle} --split ${S.split.toFixed(1)} --wobble ${S.wobble.toFixed(1)} --tear ${S.tear.toFixed(1)} --blur ${S.blur} --grain ${S.grain.toFixed(3)} --seed ${S.seed}`; navigator.clipboard.writeText(f); $('info').textContent = 'copied CLI flags'; };
 addEventListener('keydown', e => { if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); $('save').click(); } });
@@ -198,13 +213,32 @@ function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() =
 // --- the filter (same maths as src/moire.swift crt mode) ---
 function hash(n){ const v = Math.sin(n*12.9898)*43758.5453; return v - Math.floor(v); }
 function boxBlur(d,w,h){ const o = new Uint8ClampedArray(d); for (let y=0;y<h;y++) for (let x=0;x<w;x++) for (let k=0;k<3;k++){ let s=0,n=0; for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if (xx>=0&&xx<w&&yy>=0&&yy<h){ s+=d[(yy*w+xx)*4+k]; n++; } } o[(y*w+x)*4+k]=s/n; } return o; }
+function mirror(ctx, canvas, W, H){
+  let n = depthOf(S.mDepth); if (n < 1) return;
+  n = Math.min(n, Math.ceil(Math.log(1/Math.max(W,H)) / Math.log(S.mScale)) + 1);   // past this the copy is sub-pixel
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const base = mk(); base.getContext('2d').drawImage(canvas,0,0);
+  let a = mk(), b = mk(); a.getContext('2d').drawImage(base,0,0);          // a = current result
+  const dir = S.mCurveDir*Math.PI/180, dx = S.mCurve*W*Math.cos(dir), dy = S.mCurve*H*Math.sin(dir), ang = S.mAngle*Math.PI/180;
+  for (let i=0;i<n;i++){
+    const c = b.getContext('2d'); c.clearRect(0,0,W,H); c.drawImage(base,0,0);
+    c.save(); c.translate(W/2+dx, H/2+dy); c.rotate(ang); c.scale(S.mScale, S.mScale);
+    c.globalAlpha = 1 - S.mFade; c.drawImage(a, -W/2, -H/2);
+    if (S.mFrame > 0){ const k = 1/S.mScale; c.globalAlpha = S.mFrame; c.lineWidth = Math.max(2, W*.012)*k; c.strokeStyle = '#05060a'; c.strokeRect(-W/2, -H/2, W, H);
+      c.globalAlpha = S.mFrame*.55; c.lineWidth = Math.max(1, W*.003)*k; c.strokeStyle = '#c9bfff'; c.strokeRect(-W/2+W*.006*k, -H/2+W*.006*k, W-W*.012*k, H-W*.012*k); }
+    c.restore(); [a, b] = [b, a];
+  }
+  ctx.clearRect(0,0,W,H); ctx.drawImage(a,0,0);
+}
 function render(canvas, W){
   if (!img) return;
   const H = Math.round(img.height*W/img.width);
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   ctx.drawImage(img,0,0,W,H);
-  if (hold || S.intensity <= 0) return;
+  if (hold) return;
+  mirror(ctx, canvas, W, H);
+  if (S.intensity <= 0) return;
   const src = ctx.getImageData(0,0,W,H); const dry = new Uint8ClampedArray(src.data); let px = src.data; const mix = S.intensity/100;
   const p = S, sc = W/1179;
   // soft focus: blur is defined at 1179px; at preview size use fewer passes
