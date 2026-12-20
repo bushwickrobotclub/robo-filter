@@ -11,7 +11,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m)
 { const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { Storage.prototype.getItem = () => { throw new DOMException('no', 'SecurityError'); }; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
   p.on('dialog', d => d.accept('mine'));
-  await p.goto(pathToFileURL(html).href); await p.click('#tsave');
+  await p.goto(pathToFileURL(html).href); await p.evaluate(() => document.body.classList.add('has-img')); await p.click('#tsave');
   ok(errs.length === 0, 'storage blocked: page loads without errors ' + errs.join(';'));
   ok((await p.textContent('#info')).includes("couldn't save"), 'storage blocked: save template says so');
   await ctx.close(); }
