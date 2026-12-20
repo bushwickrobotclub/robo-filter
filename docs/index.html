@@ -29,7 +29,10 @@ label span{float:right;color:#fff}
 .knob svg{width:58px;height:58px;cursor:ns-resize;display:block;margin:0 auto}
 .knob:focus-visible svg{outline:2px solid #9d8cff;border-radius:50%}
 .knob .nm{font-size:10.5px;color:#b9bdc6;line-height:1.15;min-height:24px;margin-top:2px}
-.knob .vl{font-size:11px;color:#fff}
+.knob .vl{font-size:11px;color:#fff;display:block}
+.knob .vl input,.knob .vl select{width:62px;box-sizing:border-box;margin:2px auto 0;padding:2px 3px;text-align:center;font:inherit;font-size:11px;background:#0f1114;color:#fff;border:1px solid #3a3e46;border-radius:4px}
+.knob .vl input:focus,.knob .vl select:focus{outline:2px solid #9d8cff}
+.knob .vl select{width:auto;max-width:76px}
 #sliders input{width:100%}
 #sliders{margin-top:10px;border-top:1px solid #2a2d33;padding-top:4px}
 #bigknob{text-align:center;margin:6px 0}
@@ -118,6 +121,7 @@ const M = [ // key, label, min, max, step, default
 ];
 // recursion knob: 0 = off, then 1 … 100 on a log curve, top of the dial = ∞ (iterate until the nested copy is sub-pixel)
 const depthOf = u => u <= 0 ? 0 : u >= .995 ? Infinity : Math.max(1, Math.round(Math.pow(100, u)));
+const DEPTH_OPTS = [['off',0],['1',.01],['2',.15],['3',.24],['5',.35],['10',.5],['20',.65],['50',.85],['∞',1]];
 const depthLabel = u => { const d = depthOf(u); return d === 0 ? 'off' : d === Infinity ? '∞' : d; };
 const PRESETS = {
   'ig-moire': {},
@@ -132,10 +136,10 @@ let img = null, hold = false, raf = 0;
 
 // UI: rotary knobs (drag up/down, wheel, arrow keys; shift = fine; double-click = reset)
 const knobs = $('knobs'), KN = {};
-function makeKnob(host, key, label, mn, mx, st, dflt, onchange, fmt){
+function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
   const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role','slider');
   el.setAttribute('aria-label', label); el.setAttribute('aria-valuemin', mn); el.setAttribute('aria-valuemax', mx);
-  el.innerHTML = `<svg viewBox="0 0 60 60"><path class="tr" fill="none" stroke="#3a3e46" stroke-width="4" stroke-linecap="round"/><path class="ar" fill="none" stroke="#9d8cff" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="17" fill="#2a2d33" stroke="#4a4f59"/><line class="ln" x1="30" y1="30" x2="30" y2="17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div class="nm">${label}</div><div class="vl"></div>`;
+  el.innerHTML = `<svg viewBox="0 0 60 60"><path class="tr" fill="none" stroke="#3a3e46" stroke-width="4" stroke-linecap="round"/><path class="ar" fill="none" stroke="#9d8cff" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="30" r="17" fill="#2a2d33" stroke="#4a4f59"/><line class="ln" x1="30" y1="30" x2="30" y2="17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div class="nm">${label}</div><span class="vl"></span>`;
   host.appendChild(el);
   const pt = (deg,r) => { const a = (deg-90)*Math.PI/180; return [30+r*Math.cos(a), 30+r*Math.sin(a)]; };
   const arc = (d0,d1) => { const [x0,y0] = pt(d0,25), [x1,y1] = pt(d1,25); return `M${x0} ${y0} A25 25 0 ${d1-d0>180?1:0} 1 ${x1} ${y1}`; };
@@ -143,18 +147,28 @@ function makeKnob(host, key, label, mn, mx, st, dflt, onchange, fmt){
   const n = Math.round((mx-mn)/st);                       // stepped (graduated) knob: draw a tick per detent
   if (st >= 1 && n <= 20) { let t = ''; for (let i = 0; i <= n; i++){ const [x0,y0] = pt(-135+270*i/n,28), [x1,y1] = pt(-135+270*i/n,(mn+i*st===0)?21:25); t += `M${x0} ${y0}L${x1} ${y1}`; }
     el.querySelector('svg').insertAdjacentHTML('afterbegin', `<path d="${t}" stroke="#6b7280" stroke-width="1.5" fill="none"/>`); }
-  const dec = st < .01 ? 3 : st < 1 ? 2 : 0;
+  const dec = st >= 1 ? 0 : st >= .1 ? 1 : 2;                       // round displayed decimals
+  const graduated = customOptions || (st >= 1 && n <= 20);          // graduated knobs get a dropdown, the rest a text box
+  const options = customOptions || (graduated ? Array.from({length:n+1}, (_,i) => [String(mn+i*st), mn+i*st]) : null);
+  const vl = el.querySelector('.vl'); let ed;
+  if (graduated){ vl.innerHTML = '<select aria-label="'+label+' value"></select>'; ed = vl.firstChild; for (const [t,v] of options){ const o = document.createElement('option'); o.textContent = t; o.value = v; ed.appendChild(o); } }
+  else { vl.innerHTML = '<input type="text" inputmode="decimal" aria-label="'+label+' value">'; ed = vl.firstChild; }
   const k = { update(){ const v = S[key], f = (v-mn)/(mx-mn), deg = -135+270*Math.min(Math.max(f,0),1);
       el.querySelector('.ar').setAttribute('d', f > .005 ? arc(-135,deg) : '');
       el.querySelector('.ln').setAttribute('transform', `rotate(${deg} 30 30)`);
-      el.querySelector('.vl').textContent = fmt ? fmt(v) : (+v).toFixed(dec); el.setAttribute('aria-valuenow', v); } };
+      if (graduated){ let best = options[0], bd = Infinity; for (const o of options){ const dd = Math.abs(o[1]-v); if (dd < bd){ bd = dd; best = o; } } ed.value = best[1]; }
+      else if (document.activeElement !== ed) ed.value = (+v).toFixed(dec);
+      el.setAttribute('aria-valuenow', v); } };
   const set = v => { v = Math.min(Math.max(Math.round(v/st)*st, mn), mx); S[key] = v; k.update(); markCustom(); onchange(v); };
   let y0 = 0, v0 = 0;
-  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S[key]; el.focus(); e.preventDefault(); });
-  el.addEventListener('pointermove', e => { if (!el.hasPointerCapture(e.pointerId)) return; set(v0 + (y0-e.clientY)/(e.shiftKey?900:180)*(mx-mn)); });
-  el.addEventListener('wheel', e => { e.preventDefault(); set(S[key] - Math.sign(e.deltaY)*st*(e.shiftKey?1:Math.max(1,(mx-mn)/st/40))); }, {passive:false});
-  el.addEventListener('keydown', e => { const d = {ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if (d){ e.preventDefault(); set(S[key] + d*st*(e.shiftKey?10:1)); } });
-  el.addEventListener('dblclick', () => set(dflt));
+  const sv = el.querySelector('svg');
+  sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S[key]; el.focus(); e.preventDefault(); });
+  sv.addEventListener('pointermove', e => { if (!sv.hasPointerCapture(e.pointerId)) return; set(v0 + (y0-e.clientY)/(e.shiftKey?900:180)*(mx-mn)); });
+  sv.addEventListener('wheel', e => { e.preventDefault(); set(S[key] - Math.sign(e.deltaY)*st*(e.shiftKey?1:Math.max(1,(mx-mn)/st/40))); }, {passive:false});
+  el.addEventListener('keydown', e => { if (e.target !== el) return; const d = {ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if (d){ e.preventDefault(); set(S[key] + d*st*(e.shiftKey?10:1)); } });
+  sv.addEventListener('dblclick', () => set(dflt));
+  ed.addEventListener('change', () => { const v = graduated ? +ed.value : parseFloat(String(ed.value).replace(',', '.')); if (Number.isFinite(v)) set(v); else k.update(); });
+  if (!graduated){ ed.addEventListener('keydown', e => { if (e.key === 'Enter'){ ed.blur(); } if (e.key === 'Escape'){ k.update(); ed.blur(); } }); ed.addEventListener('blur', () => k.update()); ed.addEventListener('focus', () => ed.select()); }
   KN[key] = k; return k;
 }
 makeKnob($('bigknob'), 'intensity', 'Intensity (dry/wet)', 0, 100, 1, INT_DEFAULT, () => schedule());
@@ -169,7 +183,7 @@ function makeSlider(key, label, mn, mx, st, dflt){
   KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
   $('sliders').appendChild(l);
 }
-for (const [k,label,mn,mx,st,d] of M) makeKnob($('mknobs'), k, label, mn, mx, st, d, () => schedule(), k==='mDepth' ? depthLabel : undefined);
+for (const [k,label,mn,mx,st,d] of M) makeKnob($('mknobs'), k, label, mn, mx, st, d, () => schedule(), k==='mDepth' ? DEPTH_OPTS : undefined);
 for (const [k,label,mn,mx,st,d] of K) SLIDERS.has(k) ? makeSlider(k, label, mn, mx, st, d) : makeKnob(knobs, k, label, mn, mx, st, d, () => schedule());
 // Presets (built-in = the dials) and user templates (the full dial state, saved in this browser's localStorage).
 const TKEY = 'brcMoireTemplates';

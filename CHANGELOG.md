@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.6.0] - 2026-12-20
+- Dial values are editable: a text box under each continuous knob (type a number, Enter; decimals round to the knob's precision, comma decimals work, junk is ignored, Esc reverts) and a dropdown under each graduated knob (stripe angle, soft focus, recursion: off, 1, 2, 3, 5, 10, 20, 50, ∞).
+
 ## [0.5.0] - 2026-12-20
 - Save is a huge button on the left that opens a dialog: file name (default `<original>-moire`) plus a format dropdown of five open-source-witch formats: PNG, WebP, QOI, farbfeld, PPM (netpbm). Remembers the last format. WebP falls back to PNG in browsers that can't write it.
 - QOI, farbfeld and PPM are written by hand in the app (checked byte-for-byte against an independent decode).
