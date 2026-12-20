@@ -7,4 +7,4 @@ Local replica of the Bushwick Robot Club's Instagram "moiré" look. Swift only, 
 - `data/` (gitignored) holds the IG export media.
 
 ## App
-`open app/index.html` : drag an image in, Intensity slider (master, 40 = the IG look, 100 = as far as it goes) + per-knob sliders, hold-to-compare, save full-size PNG, copy settings as CLI flags. Same maths as the Swift CLI; runs offline in the browser.
+`open docs/index.html` : drag an image in, Intensity slider (master, 40 = the IG look, 100 = as far as it goes) + per-knob sliders, hold-to-compare, save full-size PNG, copy settings as CLI flags. Same maths as the Swift CLI; runs offline in the browser.
