@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>brc-moire</title>
+<html lang="en"><head><meta charset="utf-8"><title>robo-filter 0.1.0</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark}
@@ -37,7 +37,7 @@ details{margin-top:10px}summary{cursor:pointer;color:#b9bdc6}
 small{color:#8a8f99}
 </style></head><body>
 <div id="side">
- <h1>brc-moire</h1>
+ <h1>robo-filter <small>0.1.0</small></h1>
  <button id="save" title="Save the picture at full size (also ⌘S / Ctrl+S)">⤓ save PNG (full size)</button>
  <select id="preset"></select>
  <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
@@ -146,7 +146,7 @@ $('tsave').onclick = () => {
 };
 $('tdel').onclick = () => { const v = $('preset').value; if (!v.startsWith('t:')) { $('info').textContent = 'select one of your templates to delete it'; return; }
   const n = v.slice(2); if (!confirm(`Delete template "${n}"?`)) return; const t = loadT(); delete t[n]; saveT(t); fillPresets('custom'); };
-$('texp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(loadT(), null, 2)], {type:'application/json'})); a.download = 'brc-moire-templates.json'; a.click(); };
+$('texp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(loadT(), null, 2)], {type:'application/json'})); a.download = 'robo-filter-templates.json'; a.click(); };
 $('timp').onclick = () => $('tfile').click();
 $('tfile').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); saveT({...loadT(), ...j}); fillPresets('custom'); $('info').textContent = `imported ${Object.keys(j).length} template(s)`; } catch { $('info').textContent = 'could not read that file'; } e.target.value = ''; };
 fillPresets();
