@@ -1,6 +1,12 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.9.3] - 2026-12-20
+- Phones: the dials no longer block touch scrolling. Only the dial graphic captures a drag (`touch-action:none` moved from the whole dial cell to its svg), so a swipe over the dial grid scrolls the page; dragging a dial still turns it. (rebbe pass 2, must)
+- The upload and save dialogs fit short screens (landscape phones): the card is at most 90% of the viewport height and scrolls inside instead of being cut off.
+- Tests: `test/pages.mjs` checks the touch-action split at 390 px with both dial sections open, and that the upload dialog with a picture fits at 800x360, on all four pages.
+- Known limits: on phones, keyboard/screen-reader focus order follows the page structure (save, show original, … before upload), not the visual order; to be reworked later with `grid-template-areas`.
+
 ## [0.9.2] - 2026-12-20
 - Show original: the button label no longer changes with its state (a screen reader said "show filtered, pressed" while the original was showing). `aria-pressed` and the pressed style carry the state; the caption above the picture still says which one you are seeing. (rebbe pass 1, must)
 - Preset names are translated (`ig-sutil`, `ig-fuerte`, `logo (máx.)`); their `p:` keys stay identifiers.

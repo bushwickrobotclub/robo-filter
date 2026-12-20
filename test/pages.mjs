@@ -11,6 +11,7 @@ const { chromium } = await import(pathToFileURL(join(pw, 'index.mjs')).href).cat
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) bad++; };
 const PAGES = [['dist/en/filter/index.html', 'en', 'club'], ['dist/es/filter/index.html', 'es', 'club'], ['docs/index.html', 'en', 'mirror'], ['docs/es/index.html', 'es', 'mirror']];
 const en = JSON.parse(readFileSync(join(root, 'src/i18n/en.json'), 'utf8')), es = JSON.parse(readFileSync(join(root, 'src/i18n/es.json'), 'utf8'));
+const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'); // 1x1 PNG: scales to the dialog's full picture height
 const version = readFileSync(join(root, 'VERSION'), 'utf8').trim();
 // strings that must differ between the languages (a copy-paste English string left in es.json would pass the key check)
 const SAME_OK = new Set(['p_ig_moire', 'save_ok_none', 'f_png', 'f_webp', 'f_qoi', 'f_ff', 'f_ppm', 'd_seed', 'd_blur_none']);
@@ -69,5 +70,23 @@ for (const [file, lang, variant] of PAGES) {
     if (variant === 'club') ok(r.dy <= 3, `${tag} @${w}: apps menu on the same line as home (${r.dy.toFixed(1)}px off)`);
     await c2.close();
   }
+  // touch: on a phone a swipe over the dial grid must scroll the page; only the dial graphic itself captures the drag
+  { const c3 = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const q = await c3.newPage();
+    await q.goto(pathToFileURL(join(root, file)).href); await q.waitForTimeout(100);
+    const t = await q.evaluate(() => { document.querySelectorAll('details:has(#knobs), details:has(#mknobs)').forEach(d => d.open = true);
+      const k = document.querySelector('#knobs .knob'), s = k && k.querySelector('svg');
+      return { open: document.querySelector('details:has(#knobs)').open && document.querySelector('details:has(#mknobs)').open,
+               knob: k ? getComputedStyle(k).touchAction : 'missing', svg: s ? getComputedStyle(s).touchAction : 'missing',
+               all: [...document.querySelectorAll('.knob')].every(e => getComputedStyle(e).touchAction !== 'none' && getComputedStyle(e.querySelector('svg')).touchAction === 'none') }; });
+    ok(t.open && t.knob !== 'none' && t.svg === 'none' && t.all, `${tag} @390: dial cells let touch scroll (knob ${t.knob}), the dial graphic captures it (svg ${t.svg})`);
+    await c3.close(); }
+  // short screens: the upload dialog (with a picture) fits a landscape phone and scrolls inside instead of being cut off
+  { const c4 = await b.newContext({ viewport: { width: 800, height: 360 } }); const q = await c4.newPage();
+    await q.goto(pathToFileURL(join(root, file)).href); await q.waitForTimeout(100);
+    await q.setInputFiles('#file', { name: 'tall.png', mimeType: 'image/png', buffer: PNG1 });
+    await q.waitForFunction(() => !document.getElementById('modal').hidden && document.getElementById('mthumb').complete);
+    const d = await q.evaluate(() => { const c = document.querySelector('#modal .card'); return { h: c.getBoundingClientRect().height, max: innerHeight * 0.9, sh: c.scrollHeight }; });
+    ok(d.h <= d.max + 1 && d.sh > d.h, `${tag} @800x360: upload dialog fits (${Math.round(d.h)}px <= ${Math.round(d.max)}px) and scrolls (content ${d.sh}px)`);
+    await c4.close(); }
 }
 await b.close(); process.exit(bad ? 1 : 0);
