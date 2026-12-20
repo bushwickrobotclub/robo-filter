@@ -4,7 +4,8 @@
 <style>
 :root{color-scheme:dark}
 body{margin:0;font:14px/1.4 ui-monospace,Menlo,monospace;background:#16181c;color:#e8e8e8;display:flex;height:100vh}
-#side{width:330px;padding:14px;overflow:auto;border-right:1px solid #2a2d33;box-sizing:border-box}
+#side{width:240px;padding:14px;overflow:auto;border-right:1px solid #2a2d33;box-sizing:border-box}
+#right{width:330px;padding:14px;overflow:auto;border-left:1px solid #2a2d33;box-sizing:border-box;display:flex;flex-direction:column}
 #main{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
 #ov{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;mix-blend-mode:multiply}
 #stage{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:100%}
@@ -31,19 +32,16 @@ button,select{width:100%;margin:6px 0;padding:7px;background:#2a2d33;color:#fff;
 button:hover{background:#353a43}
 #big{font-size:15px;color:#fff}
 details{margin-top:10px}summary{cursor:pointer;color:#b9bdc6}
-#drop{border:1px dashed #555;padding:10px;text-align:center;color:#9aa;border-radius:6px;margin-bottom:8px}
+#drop{margin-top:14px;border:1px dashed #555;padding:10px;text-align:center;color:#9aa;border-radius:6px;margin-bottom:8px}
 #drop.over{border-color:#9d8cff;color:#fff}
 small{color:#8a8f99}
 </style></head><body>
 <div id="side">
  <h1>brc-moire</h1>
  <button id="save" title="Save the picture at full size (also ⌘S / Ctrl+S)">⤓ save PNG (full size)</button>
- <div id="drop">drop an image here<br><small>or</small><br><input type="file" id="file" accept="image/*"></div>
  <select id="preset"></select>
  <div style="display:flex;gap:6px"><button id="tsave" title="Save the current dial settings as a named template (kept in this browser)">save as template</button><button id="tdel" title="Delete the selected template" style="width:44px">✕</button></div>
  <div style="display:flex;gap:6px"><button id="texp" style="font-size:11px">export templates</button><button id="timp" style="font-size:11px">import templates</button><input type="file" id="tfile" accept=".json" hidden></div>
- <div id="bigknob" title="Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached."></div>
- <details open><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
  <button id="hold">hold to see original</button>
  <button id="copy">copy settings (CLI flags)</button>
  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> filter the app too (75%)</label>
@@ -51,6 +49,12 @@ small{color:#8a8f99}
  <small id="info"></small>
 </div>
 <div id="main"><div id="stage"><div id="cap"><b>picture: 100% of the filter</b> <span>· the rest of the app wears 75%</span></div><canvas id="c"></canvas></div></div>
+<div id="right">
+ <div id="bigknob" title="Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached."></div>
+ <details open><summary>fine dials <small>(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)</small></summary><div id="knobs"></div><div id="sliders"></div></details>
+<div style="flex:1"></div>
+ <div id="drop">drop an image here<br><small>or</small><br><input type="file" id="file" accept="image/*"></div>
+</div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
