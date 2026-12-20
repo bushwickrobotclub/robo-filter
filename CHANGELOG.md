@@ -3,11 +3,11 @@
 
 ## [0.8.3] - 2026-12-20
 - Saving no longer fails silently: errors show in the status line, and pictures over 16.7 megapixels (the smallest browser canvas limit, iOS Safari) are saved scaled down to fit, with a note saying so.
-- Works when the browser blocks storage (private mode, full disk): templates and the format choice just aren't remembered, and the app says so instead of breaking.
+- Works when the browser blocks storage (private mode, full disk): templates and the format choice just aren't remembered (saving a template says so) instead of breaking the app.
 - Imported templates are checked: only known dials with numbers are kept, clamped to their ranges; anything else is skipped and counted.
 - "Hold to see original" works with touch, pen and keyboard (hold Space or Enter), not only a mouse.
 - Keyboard focus stays inside the save dialog while it's open; the status line is announced to screen readers.
-- "Copy settings" includes `--width` (the picture's width), so the CLI writes the same size the app saves; if the clipboard is blocked, the command is shown to copy by hand.
+- "Copy settings" includes `--width`, so the CLI writes the same size the app saves; if the clipboard is blocked, the command is shown to copy by hand.
 - CLI: a bad or missing flag value now stops with a clear message (exit 2) instead of being silently ignored; `--mode`/`--color` values and `--mirror-scale` are checked.
 - Less memory: the QOI encoder writes into one preallocated buffer; image and download URLs are released when no longer needed.
 - Dev: the parity test no longer has a private default path (set `PLAYWRIGHT`, e.g. in `.release/env`); README states what the parity test does and doesn't cover.

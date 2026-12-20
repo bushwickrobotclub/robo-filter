@@ -276,9 +276,9 @@ function cliFlags(){
   if (d > 0) fl.push('--recursion', d === Infinity ? 'inf' : d, '--mirror-scale', f(S.mScale), '--mirror-angle', f(S.mAngle), '--mirror-curve', f(S.mCurve), '--mirror-curve-dir', f(S.mCurveDir), '--mirror-fade', f(S.mFade), '--mirror-frame', f(S.mFrame));
   return fl.map(String);
 }
-// --width = the loaded picture's width, so the CLI (default max 1600 px) writes the same size the app's Save does.
+// --width = the width the app's Save uses, so the CLI (default max 1600 px) writes the same size the app's Save does.
 $('copy').onclick = async () => {
-  const cmd = 'bin/moire in.jpg out.png ' + (img ? `--width ${img.width} ` : '') + cliFlags().join(' ');
+  const cmd = 'bin/moire in.jpg out.png ' + (img ? `--width ${saveWidth()} ` : '') + cliFlags().join(' ');
   try { await navigator.clipboard.writeText(cmd); $('info').textContent = 'copied CLI command'; }
   catch { prompt('Copy this command:', cmd); }
 };
@@ -368,7 +368,7 @@ async function doSave(){
 $('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = closeSave;
 // Keep Tab inside an open dialog (aria-modal promises that).
 function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button')].filter(x => !x.disabled && x.offsetParent);
-  const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+  if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 $('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
 
