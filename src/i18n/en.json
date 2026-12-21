@@ -120,5 +120,9 @@
  "crop_zoom": "zoom",
  "crop_hint": "Drag to move, pinch or use the slider to zoom. The shaded part is left out. It all happens on your device.",
  "crop_btn": "crop & zoom",
- "crop_size": "{w}×{h} px window"
+ "crop_size": "{w}×{h} px window",
+ "lock_aria": "lock {name}",
+ "lock_title": "Lock {name}: scramble, presets and reset leave it alone",
+ "unlock_title": "Unlock {name}",
+ "crop_role": "crop window"
 }

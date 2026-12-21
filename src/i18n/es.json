@@ -123,5 +123,9 @@
  "crop_zoom": "zoom",
  "crop_hint": "Arrastra para mover, pellizca o usa el deslizador para ampliar. La parte sombreada se deja fuera. Todo ocurre en tu dispositivo.",
  "crop_btn": "recortar y ampliar",
- "crop_size": "ventana de {w}×{h} px"
+ "crop_size": "ventana de {w}×{h} px",
+ "lock_aria": "bloquear {name}",
+ "lock_title": "Bloquear {name}: mezclar, los ajustes y restablecer no lo tocan",
+ "unlock_title": "Desbloquear {name}",
+ "crop_role": "ventana de recorte"
 }

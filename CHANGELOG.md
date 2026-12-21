@@ -1,6 +1,11 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.10.1] - 2026-12-20
+- Locks (Esti: "you should be able to lock dials and sliders... lock and then shuffle the unlocked"): every dial and slider, Intensity and Brightness included, has a small 🔓/🔒 toggle. A locked control is frozen at its value: scramble (full and gentle), undo-scramble, presets, templates and reset skip it, and it can't be dragged, typed over or moved by keyboard; it looks dimmed, is announced (`aria-pressed` on the toggle, `aria-disabled` on the dial) and its slider is disabled. Locks last for the session and are not saved in templates.
+- Crop & zoom fixes from the 0.10.0 rebbe (musts): a picture dropped while the "crop & zoom" edit dialog was open, then Cancel, no longer releases the live picture (it left a 0x0 canvas and an error); Tab can reach the crop canvas, so arrow-key panning works from the keyboard. Shoulds: a decode failure landing after the dialog was closed no longer closes another dialog; the canvas is `role="application"` and the window size is announced (`aria-live`); the backing store follows the screen's pixel ratio (sharp on phones) and drags are exact.
+- Tests: locks (six scrambles, keyboard, a preset, reset, unlock), a drop during an edit then Cancel, Tab reaching the canvas.
+
 ## [0.10.0] - 2026-12-20
 - Crop & zoom (Esti: "when you upload, you should be able to crop and zoom before inserting it into the filter", and after upload too). Uploading now opens a "Crop & zoom" dialog on the decoded picture: pick a shape (original, 1:1, 4:5, 9:16, 16:9), zoom with the slider, the mouse wheel or a two-finger pinch, and drag to move; the shaded part is left out; arrow keys move and plus/minus zoom. "Use this image" sends the cropped picture to the filter. The new "crop & zoom" button (shown once a picture is loaded) reopens the same dialog on the picture already loaded, with the current window, so the crop can be redone later without re-uploading. Cancelling keeps what you had. The working copy (long side at most 2400 px) is kept for re-cropping, and the replaced copies' memory is handed back.
 - The dialog's buttons stay on screen when the card scrolls on a short (landscape) phone.

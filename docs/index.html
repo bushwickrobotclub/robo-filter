@@ -62,6 +62,12 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #cc{display:block;width:min(100%,38dvh);aspect-ratio:1;height:auto;margin:0 auto;background:#10162c;border:2px solid var(--line);touch-action:none;cursor:grab}
 #casp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#casp button{flex:1 1 auto;width:auto;margin:0;padding:5px 4px;font-size:12px}
 #cload{padding:2rem 0;text-align:center;color:var(--muted)}
+.knob{position:relative}
+button.lk{width:auto;margin:0;padding:0 2px;border:0;background:transparent;font-size:14px;line-height:1;cursor:pointer;min-width:24px;min-height:24px}
+.knob > button.lk{position:absolute;top:-4px;right:2px}
+label > button.lk{float:none;margin-left:6px;vertical-align:middle}
+.knob.locked svg,.locked > input[type=range]{opacity:.45;cursor:not-allowed}
+.knob.locked .nm::after{content:' 🔒'}
 #cwrap label{display:flex;gap:8px;align-items:center;margin:6px 0}#czoom{flex:1;min-width:0;accent-color:var(--violet)}#rmodal img{width:100%;max-height:min(320px,45dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}#rmodal p{color:var(--muted);font-size:12px}#rname{margin-top:8px;word-break:break-all}
 #rdl{display:block;flex:1;text-align:center;padding:9px;margin:6px 0;border:2px solid var(--line);border-radius:4px;background:var(--key-bg);color:var(--key-fg);font-weight:bold;text-decoration:none}#modal img{width:100%;max-height:min(260px,40dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}
 #mname{margin-top:8px;word-break:break-all}#modal p{color:var(--muted);font-size:12px}
@@ -146,10 +152,10 @@ body.has-img #empty{display:none}
 <div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
  <div class="card"><h2 id="mtitle">Crop &amp; zoom</h2>
  <div id="cload">loading…</div>
- <div id="cwrap" hidden><canvas id="cc" width="320" height="320" tabindex="0" role="img" aria-label="Picture preview: drag to move, pinch or use the zoom slider to zoom. Arrow keys move, plus and minus zoom."></canvas>
+ <div id="cwrap" hidden><canvas id="cc" width="320" height="320" tabindex="0" role="application" aria-roledescription="crop window" aria-label="Picture preview: drag to move, pinch or use the zoom slider to zoom. Arrow keys move, plus and minus zoom."></canvas>
   <div id="casp" role="group" aria-label="Shape"><button data-a="orig" aria-pressed="true">original</button><button data-a="1:1" aria-pressed="false">1:1</button><button data-a="4:5" aria-pressed="false">4:5</button><button data-a="9:16" aria-pressed="false">9:16</button><button data-a="16:9" aria-pressed="false">16:9</button></div>
   <label>zoom <input type="range" id="czoom" min="1" max="6" step="0.01" value="1"></label></div>
- <div id="mname"></div><small id="mdims"></small>
+ <div id="mname"></div><small id="mdims" aria-live="polite"></small>
  <p>Drag to move, pinch or use the slider to zoom. The shaded part is left out. It all happens on your device.</p>
  <div class="row"><button id="mno">Cancel</button><button id="mok" class="primary">Use this image</button></div></div></div>
 <div id="smodal" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
@@ -171,7 +177,7 @@ body.has-img #empty{display:none}
  <div class="row"><button id="rclose">Close</button><button id="rshare" class="primary" hidden>Share</button><a id="rdl">download</a></div></div></div>
 <canvas id="ov" aria-hidden="true"></canvas>
 <script>
-const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","cap_orig":"showing the original","p_ig_moire":"ig-moire","p_ig_subtle":"ig-subtle","p_ig_strong":"ig-strong","p_logo_max":"logo (max)","f_jpeg":"JPEG · small, works everywhere","photos_hint_ios":"On iPhone or iPad, Save opens the share sheet: choose Save Image to put the picture in Photos.","photos_hint_android":"On Android, Save puts the picture in your Downloads folder. Gallery shows it there; in Google Photos look under Library › Download.","inapp_hint":"You are in an in-app browser (like Instagram's), which can't name or keep downloads. Open this page in Safari or Chrome for the best result.","shared":"sent to the share sheet","result_title":"Save to Photos","hold_to_save":"Touch and hold the picture, then choose Save to Photos (iPhone) or Download image (Android).","close":"Close","download":"download","hold_info":"touch and hold the picture to save it","preparing":"preparing…","share":"Share","resized":"resized to {w}×{h} for speed (original {ow}×{oh}); saves are at this size","empty_hint":"upload an image to start","empty_hint2":"or drop one anywhere on the page","d_brightness":"brightness","brightness_title":"Brightness: lifts or darkens the picture before the filter (0 = unchanged). Blacks and whites stay put, the midtones move.","crop_title":"Crop & zoom","loading":"loading…","crop_aria":"Picture preview: drag to move, pinch or use the zoom slider to zoom. Arrow keys move, plus and minus zoom.","asp_aria":"Shape","asp_orig":"original","crop_zoom":"zoom","crop_hint":"Drag to move, pinch or use the slider to zoom. The shaded part is left out. It all happens on your device.","crop_btn":"crop & zoom","crop_size":"{w}×{h} px window"};
+const T = {"save_title":"Save the picture at full size (also ⌘S / Ctrl+S)","save":"SAVE","copy":"copy settings (CLI flags)","appfx":"filter the app too (75%)","reset":"reset","cap_pic":"picture: 100% of the filter","cap_rest":"· the rest of the app wears 75%","upload":"⇪ upload image","tsave_title":"Save the current dial settings as a named template (kept in this browser)","tsave":"save as template","tdel_title":"Delete the selected template","texp":"export templates","timp":"import templates","preset_aria":"preset or template","bigknob_title":"Dry/wet: how much of the filtered picture is mixed over the original. 100 is the divine light: it can be approached, not reached.","scramble_title":"Randomize every dial and slider except Intensity. Shift-click = gentle nudge.","scramble":"🎲 scramble dials","unscramble_title":"Undo the last scramble","unscramble":"↶ undo","mirror_sum":"infinite mirror","mirror_note":"(recursion 0 to ∞, logarithmic)","fine_sum":"fine dials","fine_note":"(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)","drag_hint":"drop to load an image","cancel":"Cancel","use_ok":"Use this image","save_dlg":"Save picture","file_name":"File name","format":"Format","format_aria":"file format","f_png":"PNG · lossless, boring, perfect","f_webp":"WebP · open, small","f_qoi":"QOI · \"quite OK\", lossless, tiny code","f_ff":"farbfeld · suckless, 16-bit RGBA","f_ppm":"PPM · netpbm, readable by hand","save_ok":"Save","d_stripeAmt":"stripe strength","d_stripe":"stripe size (period px)","d_stripeAngle":"stripe angle °","d_stripeSharp":"stripe sharpness","d_stripeWave":"stripe ripple px","d_beatAmt":"beat (2nd grating)","d_beatPeriod":"beat size (period px)","d_beatAngle":"beat angle °","d_split":"red/cyan fringe px","d_wobble":"picture wobble px","d_tear":"VHS tear px","d_blur":"soft focus","d_grain":"grain","d_seed":"seed","d_mDepth":"recursion  0…∞","d_mScale":"scale per level","d_mAngle":"angle per level °","d_mCurve":"curve (drift)","d_mCurveDir":"curve direction °","d_mFade":"fade per level","d_mFrame":"mirror frame","d_intensity":"Intensity (dry/wet)","off":"off","value_word":"value","no_store":"couldn't save: this browser is blocking or out of storage (private mode?). Export templates to keep them.","custom":"(custom)","presets":"presets","my_templates":"my templates","name_prompt":"Name this template:","saved_t":"saved template \"{name}\"","pick_to_delete":"select one of your templates to delete it","del_confirm":"Delete template \"{n}\"?","no_templates":"no templates found in that file","imported":"imported {n} template(s)","skipped":", skipped {skipped} that weren't robo-filter templates","bad_file":"could not read that file (not robo-filter templates JSON)","copied":"copied CLI command","copy_prompt":"Copy this command:","need_image":"upload or drop an image first","dl_hint":"Your browser saves to its Downloads folder. To choose the folder each time: Firefox → Settings → General → Downloads → \"Always ask you where to save files\".","full_size":"{w}×{h}, full size","saved_to":"saved to {name}","saved_dl":"saved {name} to your Downloads folder ({kb} KB)","saving":"saving…","err_canvas":"the browser could not make a canvas that big","scaled":" · scaled to {w}×{h}, this browser's size limit","err_encode":"the browser could not encode the picture","webp_png":" · this browser can't write WebP, so it's a PNG","save_fail":"couldn't save: {why}","err_memory":"not enough memory for that format at this size (try PNG)","err_unknown":"unknown error","cant_open":"couldn't open \"{name}\" as an image","not_image":"\"{name}\" isn't an image","show_orig":"show original","cap_orig":"showing the original","p_ig_moire":"ig-moire","p_ig_subtle":"ig-subtle","p_ig_strong":"ig-strong","p_logo_max":"logo (max)","f_jpeg":"JPEG · small, works everywhere","photos_hint_ios":"On iPhone or iPad, Save opens the share sheet: choose Save Image to put the picture in Photos.","photos_hint_android":"On Android, Save puts the picture in your Downloads folder. Gallery shows it there; in Google Photos look under Library › Download.","inapp_hint":"You are in an in-app browser (like Instagram's), which can't name or keep downloads. Open this page in Safari or Chrome for the best result.","shared":"sent to the share sheet","result_title":"Save to Photos","hold_to_save":"Touch and hold the picture, then choose Save to Photos (iPhone) or Download image (Android).","close":"Close","download":"download","hold_info":"touch and hold the picture to save it","preparing":"preparing…","share":"Share","resized":"resized to {w}×{h} for speed (original {ow}×{oh}); saves are at this size","empty_hint":"upload an image to start","empty_hint2":"or drop one anywhere on the page","d_brightness":"brightness","brightness_title":"Brightness: lifts or darkens the picture before the filter (0 = unchanged). Blacks and whites stay put, the midtones move.","crop_title":"Crop & zoom","loading":"loading…","crop_aria":"Picture preview: drag to move, pinch or use the zoom slider to zoom. Arrow keys move, plus and minus zoom.","asp_aria":"Shape","asp_orig":"original","crop_zoom":"zoom","crop_hint":"Drag to move, pinch or use the slider to zoom. The shaded part is left out. It all happens on your device.","crop_btn":"crop & zoom","crop_size":"{w}×{h} px window","lock_aria":"lock {name}","lock_title":"Lock {name}: scramble, presets and reset leave it alone","unlock_title":"Unlock {name}","crop_role":"crop window"};
 const fmt = (str, o) => str.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // Defaults = the "ig-moire" look fitted to the club's posts (px values are at 1179px image width and scale with the image).
 const K = [ // key, label, min, max, step, default (the IG look), [unused]
@@ -221,12 +227,28 @@ const LOW_W = 280, FULL_W = 800; let lastTouch = 0, settleT = 0, lowCanvas = nul
 
 // UI: rotary knobs (drag up/down, wheel, arrow keys; shift = fine; double-click = reset)
 const knobs = $('knobs'), KN = {};
+// Locks (Esti, 12/20): a locked dial or slider is frozen at its value: scramble, undo-scramble, presets, templates and reset skip it, and it cannot be dragged or typed over. Per session only: templates save values, not locks.
+const LOCKED = new Set(), LKB = {}, LKEL = {};
+const applyVals = o => { for (const [k, v] of Object.entries(o || {})) if (!LOCKED.has(k)) S[k] = v; };
+function toggleLock(key){
+  const on = !LOCKED.has(key); if (on) LOCKED.add(key); else LOCKED.delete(key);
+  const b = LKB[key], el = LKEL[key]; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '🔒' : '🔓'; b.title = fmt(on ? T.unlock_title : T.lock_title, {name: b.dataset.name});
+  el.classList.toggle('locked', on);
+  for (const c of el.querySelectorAll('input:not(.lkskip),select')) c.disabled = on;         // sliders and the dial's own box
+  if (el.classList.contains('knob')) el.setAttribute('aria-disabled', String(on));
+}
+function addLock(key, label, el, host){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'lk'; b.dataset.name = label; b.textContent = '🔓'; b.setAttribute('aria-pressed', 'false');
+  b.setAttribute('aria-label', fmt(T.lock_aria, {name: label})); b.title = fmt(T.lock_title, {name: label});
+  b.addEventListener('click', e => { e.stopPropagation(); toggleLock(key); }); b.addEventListener('pointerdown', e => e.stopPropagation());
+  LKB[key] = b; LKEL[key] = el; host.appendChild(b);
+}
 function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
   const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0; el.setAttribute('role','slider');
   el.setAttribute('aria-label', label); el.setAttribute('aria-valuemin', mn); el.setAttribute('aria-valuemax', mx);
   el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="tr"/><path class="ar"/><circle class="body" cx="30" cy="30" r="17"/><line class="ln" x1="30" y1="30" x2="30" y2="17"/></svg><div class="nm"></div><span class="vl"></span>`;
   el.querySelector('.nm').textContent = label;
-  host.appendChild(el);
+  host.appendChild(el); addLock(key, label, el, el);
   const pt = (deg,r) => { const a = (deg-90)*Math.PI/180; return [30+r*Math.cos(a), 30+r*Math.sin(a)]; };
   const arc = (d0,d1) => { const [x0,y0] = pt(d0,25), [x1,y1] = pt(d1,25); return `M${x0} ${y0} A25 25 0 ${d1-d0>180?1:0} 1 ${x1} ${y1}`; };
   el.querySelector('.tr').setAttribute('d', arc(-135,135));
@@ -245,7 +267,7 @@ function makeKnob(host, key, label, mn, mx, st, dflt, onchange, customOptions){
       if (graduated){ let best = options[0], bd = Infinity; for (const o of options){ const dd = Math.abs(o[1]-v); if (dd < bd){ bd = dd; best = o; } } ed.value = best[1]; }
       else if (document.activeElement !== ed) ed.value = (+v).toFixed(dec);
       el.setAttribute('aria-valuenow', v); } };
-  const set = v => { v = Math.min(Math.max(Math.round(v/st)*st, mn), mx); S[key] = v; k.update(); markCustom(); onchange(v); };
+  const set = v => { if (LOCKED.has(key)){ k.update(); return; } v = Math.min(Math.max(Math.round(v/st)*st, mn), mx); S[key] = v; k.update(); markCustom(); onchange(v); };
   let y0 = 0, v0 = 0;
   const sv = el.querySelector('svg');
   sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = S[key]; el.focus(); e.preventDefault(); });
@@ -263,6 +285,7 @@ let beforeScramble = null;
 function scramble(gentle){
   beforeScramble = {...S}; $('unscramble').disabled = false;
   for (const [k,,mn0,mx0,st] of [...K, ...M]){
+    if (LOCKED.has(k)) continue;
     if (k === 'mDepth'){ if (!gentle) S[k] = DEPTH_OPTS[Math.floor(Math.random()*DEPTH_OPTS.length)][1]; continue; }
     const [mn,mx] = RANGE[k] || [mn0,mx0];
     let v = gentle ? S[k] + (Math.random()-.5)*.3*(mx-mn) : mn + Math.random()*(mx-mn);
@@ -271,7 +294,7 @@ function scramble(gentle){
   syncUI(); markCustom(); schedule();
 }
 $('scramble').onclick = e => scramble(e.shiftKey);
-$('unscramble').onclick = () => { if (!beforeScramble) return; Object.assign(S, beforeScramble); beforeScramble = null; $('unscramble').disabled = true; syncUI(); markCustom(); schedule(); };
+$('unscramble').onclick = () => { if (!beforeScramble) return; applyVals(beforeScramble); beforeScramble = null; $('unscramble').disabled = true; syncUI(); markCustom(); schedule(); };
 makeKnob($('bigknob'), 'intensity', T.d_intensity, 0, 100, 1, INT_DEFAULT, () => schedule());
 makeKnob($('brightknob'), 'brightness', T.d_brightness, -100, 100, 1, 0, () => schedule());
 // Knobs = amounts & angles (feel-based, rotary). Sliders = sizes/frequencies and pickers (linear, precise).
@@ -281,10 +304,10 @@ function makeSlider(key, label, mn, mx, st, dflt){
   l.append(label + ' ');
   const val = document.createElement('span'), inp = document.createElement('input'); inp.type = 'range'; inp.min = mn; inp.max = mx; inp.step = st;
   l.append(val, inp);
-  inp.addEventListener('input', () => { S[key] = +inp.value; KN[key].update(); markCustom(); schedule(); });
-  inp.addEventListener('dblclick', () => { S[key] = dflt; KN[key].update(); schedule(); });
+  inp.addEventListener('input', () => { if (LOCKED.has(key)){ KN[key].update(); return; } S[key] = +inp.value; KN[key].update(); markCustom(); schedule(); });
+  inp.addEventListener('dblclick', () => { if (LOCKED.has(key)) return; S[key] = dflt; KN[key].update(); schedule(); });
   KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
-  $('sliders').appendChild(l);
+  $('sliders').appendChild(l); addLock(key, label, l, l);
 }
 for (const [k,label,mn,mx,st,d] of M) makeKnob($('mknobs'), k, label, mn, mx, st, d, () => schedule(), k==='mDepth' ? DEPTH_OPTS : undefined);
 for (const [k,label,mn,mx,st,d] of K){ if (k === 'brightness') continue; SLIDERS.has(k) ? makeSlider(k, label, mn, mx, st, d) : makeKnob(knobs, k, label, mn, mx, st, d, () => schedule()); }
@@ -340,10 +363,10 @@ $('tfile').onchange = async e => {
 fillPresets();
 function syncUI(){ for (const k in KN) KN[k].update(); }
 $('preset').addEventListener('change', e => { const v = e.target.value;
-  if (v.startsWith('p:')){ for (const k of K) if (k[0] !== 'brightness') S[k[0]] = k[5]; Object.assign(S, PRESETS[v.slice(2)]); syncUI(); }   // presets are looks: they leave the exposure alone
-  else if (v.startsWith('t:')){ Object.assign(S, loadT()[v.slice(2)]); syncUI(); }
+  if (v.startsWith('p:')){ for (const k of K) if (k[0] !== 'brightness' && !LOCKED.has(k[0])) S[k[0]] = k[5]; applyVals(PRESETS[v.slice(2)]); syncUI(); }   // presets are looks: they leave the exposure alone
+  else if (v.startsWith('t:')){ applyVals(loadT()[v.slice(2)]); syncUI(); }
   schedule(); });
-$('reset').onclick = () => { fillPresets(); S.intensity = INT_DEFAULT; for (const k of [...K, ...M]) S[k[0]] = k[5]; syncUI(); schedule(); };
+$('reset').onclick = () => { fillPresets(); if (!LOCKED.has('intensity')) S.intensity = INT_DEFAULT; for (const k of [...K, ...M]) if (!LOCKED.has(k[0])) S[k[0]] = k[5]; syncUI(); schedule(); };
 // Show original / show filtered: a toggle button (keyboard, mouse and touch all just click it).
 $('hold').addEventListener('click', () => {
   hold = !hold; const b = $('hold');
@@ -520,7 +543,7 @@ async function doSave(){
 }
 $('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = () => closeSave();
 // Keep Tab inside an open dialog (aria-modal promises that).
-function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button,a[href]')].filter(x => !x.disabled && x.offsetParent);
+function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button,a[href],[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent);
   if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 $('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
@@ -584,23 +607,24 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; hint.hidden = true; const f = e.dataTransfer.files[0]; if (f) askLoad(f); });
 let pending = null, lastFocus = null, cropSrc = null, cropSt = null, cropEdit = false, cropNote = '', cropName = '';
 const cc = $('cc'), ptrs = new Map(); let pinchD = 0, pinchZ = 1;
-const cropK = G => Math.min(cc.width - 16, (cc.height - 16) * G.a) / G.rw;
+const CM = () => cc.width * 0.05;   // frame margin
+const cropK = G => Math.min(cc.width - 2 * CM(), (cc.height - 2 * CM()) * G.a) / G.rw;
 function drawCrop(){
   if (!cropSrc) return;
-  const G = cropGeom(cropSrc, cropSt), g = cc.getContext('2d'), bw = cc.width, bh = cc.height, fw = Math.min(bw - 16, (bh - 16) * G.a), fh = fw / G.a, fx = (bw - fw) / 2, fy = (bh - fh) / 2, k = fw / G.rw;
+  const G = cropGeom(cropSrc, cropSt), g = cc.getContext('2d'), bw = cc.width, bh = cc.height, fw = Math.min(bw - 2 * CM(), (bh - 2 * CM()) * G.a), fh = fw / G.a, fx = (bw - fw) / 2, fy = (bh - fh) / 2, k = fw / G.rw;
   g.fillStyle = '#10162c'; g.fillRect(0, 0, bw, bh);
   g.drawImage(cropSrc, fx - (G.cx - G.rw / 2) * k, fy - (G.cy - G.rh / 2) * k, G.sw * k, G.sh * k);
   g.fillStyle = 'rgba(10,16,40,.66)'; g.fillRect(0, 0, bw, fy); g.fillRect(0, fy + fh, bw, bh - fy - fh); g.fillRect(0, fy, fx, fh); g.fillRect(fx + fw, fy, bw - fx - fw, fh);
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(fx, fy, fw, fh);
+  g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, cc.width / 160); g.strokeRect(fx, fy, fw, fh);
   $('mdims').textContent = fmt(T.crop_size, {w: Math.round(G.rw), h: Math.round(G.rh)});
 }
 function setZoom(z){ cropSt.zoom = Math.min(6, Math.max(1, z)); $('czoom').value = cropSt.zoom; drawCrop(); }
 function setAspect(a){ cropSt.aspect = a; for (const b of $('casp').children) b.setAttribute('aria-pressed', String(b.dataset.a === a)); drawCrop(); }
-function showCrop(){ $('cload').hidden = true; $('cwrap').hidden = false; setAspect(cropSt.aspect); setZoom(cropSt.zoom); $('mok').disabled = false; }
+function showCrop(){ $('cload').hidden = true; $('cwrap').hidden = false; const css = cc.clientWidth || 320, px = Math.round(css * Math.min(3, window.devicePixelRatio || 1)); if (cc.width !== px){ cc.width = px; cc.height = px; }   /* sharp on 2x/3x phone screens */ setAspect(cropSt.aspect); setZoom(cropSt.zoom); $('mok').disabled = false; }
 function movePan(dx, dy){ const G = cropGeom(cropSrc, cropSt), k = cropK(G); cropSt.cx = (G.cx - dx / k) / G.sw; cropSt.cy = (G.cy - dy / k) / G.sh; drawCrop(); }
 cc.addEventListener('pointerdown', e => { cc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); pinchZ = cropSt.zoom; } e.preventDefault(); });
 cc.addEventListener('pointermove', e => {
-  const p = ptrs.get(e.pointerId); if (!p || !cropSrc) return; const s = cc.width / cc.getBoundingClientRect().width;
+  const p = ptrs.get(e.pointerId); if (!p || !cropSrc) return; const s = cc.width / (cc.clientWidth || cc.width);
   if (ptrs.size === 1){ movePan((e.clientX - p.x) * s, (e.clientY - p.y) * s); }
   p.x = e.clientX; p.y = e.clientY;
   if (ptrs.size === 2 && pinchD > 0){ const [a, b] = [...ptrs.values()]; setZoom(pinchZ * Math.hypot(a.x - b.x, a.y - b.y) / pinchD); }
@@ -614,9 +638,11 @@ for (const b of $('casp').children) b.addEventListener('click', () => setAspect(
 function openCropDialog(title){ lastFocus = document.activeElement; $('mtitle').textContent = title; $('mok').disabled = true; $('cload').hidden = false; $('cwrap').hidden = true; $('mdims').textContent = ''; $('modal').hidden = false; $('mno').focus(); }
 function askLoad(f){        // a new picture: decode, then crop & zoom (optional) before it goes into the filter
   if (!f.type.startsWith('image/')){ $('info').textContent = fmt(T.not_image, {name: f.name}); return; }
+  if (cropSrc && !cropEdit) release(cropSrc, []);      // a decoded copy still sitting in the dialog is replaced: give it back (never the live picture in edit mode)
+  cropSrc = null;
   const gen = ++loadGen; pending = f; cropEdit = false; cropName = f.name; $('mname').textContent = f.name; openCropDialog(T.crop_title);
   decodeWork(f, gen).then(r => { if (gen !== loadGen || pending !== f){ release(r.src, []); return; } cropSrc = r.src; cropNote = r.note; cropSt = cropDefault(); showCrop(); $('mok').focus(); })
-    .catch(e => { if (e.message === 'stale') return; closeModal(false); $('info').textContent = fmt(T.cant_open, {name: f.name}); });
+    .catch(e => { if (e.message === 'stale' || pending !== f) return; closeModal(false); $('info').textContent = fmt(T.cant_open, {name: f.name}); });
 }
 function editCrop(){        // the same dialog on the picture already loaded (its working copy is kept for this)
   if (!origSrc) return; pending = null; cropEdit = true; cropSrc = origSrc; cropSt = {...cropState}; cropName = img.name || ''; cropNote = ''; $('mname').textContent = cropName; openCropDialog(T.crop_title); showCrop(); $('mok').focus();

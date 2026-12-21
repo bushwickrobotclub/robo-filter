@@ -93,6 +93,33 @@ for (const [file, lang, variant] of PAGES) {
     ok(r.small.w === 600 && r.small.h === 400, `${tag}: a small upload keeps its size (${r.small.w}x${r.small.h}, ${r.small.info})`);
     ok(eerrs.length === 0, `${tag}: loading pictures has no page errors ${eerrs.join(';')}`);
     await ec.close(); }
+  // locks: a locked dial or slider survives scramble, undo, presets, templates and reset, and cannot be dragged or typed over
+  { const lc2 = await b.newContext(); const lp2 = await lc2.newPage(); const lerrs = []; lp2.on('pageerror', e => lerrs.push(e.message));
+    await lp2.goto(pathToFileURL(join(root, file)).href); await lp2.waitForTimeout(100);
+    const r = await lp2.evaluate(async () => {
+      document.body.classList.add('has-img'); const out = {};
+      S.split = 5; S.stripe = 9; syncUI();
+      toggleLock('split'); toggleLock('stripe'); toggleLock('intensity'); S.intensity = 55; syncUI();
+      for (let i = 0; i < 6; i++) scramble(false);
+      out.afterScramble = [S.split, S.stripe, S.intensity];
+      LKEL.split.focus(); LKEL.split.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      out.afterKey = S.split;
+      const pre = document.getElementById('preset'); pre.value = 'p:logo (max)'; pre.dispatchEvent(new Event('change'));
+      out.afterPreset = [S.split, S.stripe];
+      document.getElementById('reset').click();
+      out.afterReset = [S.split, S.stripe, S.intensity];
+      out.sliderDisabled = LKEL.stripe.querySelector('input[type=range]').disabled; out.knobAria = LKEL.split.getAttribute('aria-disabled'); out.pressed = LKB.split.getAttribute('aria-pressed');
+      toggleLock('split'); toggleLock('stripe'); toggleLock('intensity'); document.getElementById('reset').click();
+      out.afterUnlockReset = [S.split, S.stripe, S.intensity]; out.unlockedAria = LKEL.split.getAttribute('aria-disabled');
+      return out; });
+    ok(r.afterScramble.join() === '5,9,55', `${tag}: locked dials and sliders survive six scrambles (${r.afterScramble})`);
+    ok(r.afterKey === 5, `${tag}: a locked dial ignores the keyboard (${r.afterKey})`);
+    ok(r.afterPreset.join() === '5,9', `${tag}: presets leave locked controls alone (${r.afterPreset})`);
+    ok(r.afterReset.join() === '5,9,55', `${tag}: reset leaves locked controls alone (${r.afterReset})`);
+    ok(r.sliderDisabled === true && r.knobAria === 'true' && r.pressed === 'true', `${tag}: locked controls are disabled and announced (aria-pressed ${r.pressed}, aria-disabled ${r.knobAria})`);
+    ok(r.afterUnlockReset.join() === '3,5.75,75' && r.unlockedAria === 'false', `${tag}: unlocking lets reset change them again (${r.afterUnlockReset})`);
+    ok(lerrs.length === 0, `${tag}: locks have no page errors ${lerrs.join(';')}`);
+    await lc2.close(); }
   // crop & zoom: upload shows the crop dialog, a shape + zoom + pan change the picture the filter gets, and it can be redone after upload
   { const kc = await b.newContext(); const kp = await kc.newPage(); const kerrs = []; kp.on('pageerror', e => kerrs.push(e.message));
     await kp.goto(pathToFileURL(join(root, file)).href); await kp.waitForTimeout(100);
@@ -114,6 +141,16 @@ for (const [file, lang, variant] of PAGES) {
     const r2 = await kp.evaluate(() => ({ w: img.width, h: img.height }));
     ok(r2.w === 400 && r2.h === 200, `${tag}: re-cropping back to original restores the full picture (${r2.w}x${r2.h})`);
     await kp.click('#cropbtn'); await kp.click('#mno'); ok((await kp.evaluate(() => img.width)) === 400, `${tag}: cancelling the crop keeps the picture`);
+    // rebbe 0.10.0 musts: (1) a picture dropped during an edit, then Cancel, must not release the live picture; (2) Tab reaches the crop canvas
+    await kp.evaluate(() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; c.getContext('2d').fillRect(0, 0, 3000, 2000); return new Promise(res => c.toBlob(bl => { window.__big = new File([bl], 'big.png', { type: 'image/png' }); res(); })); });
+    await kp.click('#cropbtn'); await kp.waitForSelector('#modal:not([hidden])');
+    await kp.evaluate(() => askLoad(window.__big)); await kp.click('#mno'); await kp.waitForTimeout(300);
+    const live = await kp.evaluate(() => ({ w: img.width, h: img.height, ow: origSrc.width }));
+    ok(live.w > 0 && live.h > 0 && live.ow > 0, `${tag}: drop during an edit then Cancel keeps the live picture (${live.w}x${live.h})`);
+    await kp.click('#cropbtn'); await kp.waitForSelector('#modal:not([hidden])');
+    const seen = []; for (let i = 0; i < 12; i++) { await kp.keyboard.press('Tab'); seen.push(await kp.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.tagName))); }
+    ok(seen.includes('cc'), `${tag}: Tab reaches the crop canvas (${[...new Set(seen)].join(',')})`);
+    await kp.keyboard.press('Escape');
     ok(kerrs.length === 0, `${tag}: crop flow has no page errors ${kerrs.join(';')}`);
     await kc.close(); }
   // the real upload flow end to end: file input -> 'use this image?' dialog -> use -> tools appear; a slower older load never wins
