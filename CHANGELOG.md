@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.11.3] - 2026-12-20
+- The disabled Save button is dimmed while preparing, so it reads as not ready yet.
+
 ## [0.11.2] - 2026-12-20
 - Save dialog: while the picture is being prepared (it can take a few seconds for a big one, and the page may pause) Save is disabled and reads "preparing…", and a bold line says why and that typing will appear right after. Fixed: it looked broken (Esti).
 
