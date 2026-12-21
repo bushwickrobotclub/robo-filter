@@ -69,6 +69,8 @@ label > button.lk{float:none;margin-left:6px;vertical-align:middle}
 #rdl{display:block;flex:1;text-align:center;padding:9px;margin:6px 0;border:2px solid var(--line);border-radius:4px;background:var(--key-bg);color:var(--key-fg);font-weight:bold;text-decoration:none}#modal img{width:100%;max-height:min(260px,40dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}
 #mname{margin-top:8px;word-break:break-all}#modal p{color:var(--muted);font-size:12px}
 #smodal label{font-size:12px}#smodal input[type=text]{width:100%;margin:4px 0 10px;padding:8px;background:var(--field);border:2px solid var(--line);border-radius:4px;font-size:14px}
+#smodal.busy #sinfo{font-weight:bold;color:var(--blue)}
+#smodal.busy .card{cursor:progress}
 #smodal select{margin:4px 0 8px}#smodal small{display:block;margin-bottom:10px}#smodal small[hidden]{display:none}
 .row{display:flex;gap:8px}
 #modal .row,#smodal .row,#rmodal .row{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:8px 18px 18px;background:var(--paper)}   /* the buttons stay on screen when the card scrolls */#smodal .primary,#modal .primary,#rmodal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
@@ -457,16 +459,21 @@ function openSave(){
 }
 // Encode while the dialog is open, so the share sheet can open right on the tap (browsers want it inside the gesture).
 // The size line says "preparing…" until it is ready; the render is synchronous, so it starts after that text has painted.
+function setBusy(on){
+  $('smodal').classList.toggle('busy', on); $('smodal').setAttribute('aria-busy', String(on));
+  $('sok').disabled = on; $('sok').textContent = on ? T.preparing : T.save_ok;
+  if (on) $('sinfo').textContent = T.preparing_note;
+}
 function prepareInDialog(){
   const f = curFmt(); if (prepared && preparedFmt === f) return;
-  $('sinfo').textContent = T.preparing;
+  setBusy(true);                                    // Save waits for the picture; say so, since the page may pause while it renders
   requestAnimationFrame(() => setTimeout(() => {
-    if ($('smodal').hidden) return;                 // closed (Escape, Cancel) before it started: prepare nothing
+    if ($('smodal').hidden){ setBusy(false); return; }   // closed (Escape, Cancel) before it started: prepare nothing
     prepare(); const p = prepared;
-    p.then(() => { if (prepared === p && !$('smodal').hidden) $('sinfo').textContent = sizeText; });
+    p.then(() => { if (prepared === p && !$('smodal').hidden){ $('sinfo').textContent = sizeText; setBusy(false); } });
   }, 0));
 }
-function closeSave(keep){ $('smodal').hidden = true; if (!keep){ prepared = null; preparedFmt = ''; } if (lastFocus) lastFocus.focus(); }
+function closeSave(keep){ $('smodal').hidden = true; setBusy(false); if (!keep){ prepared = null; preparedFmt = ''; } if (lastFocus) lastFocus.focus(); }
 const MIME = {png:'image/png', jpeg:'image/jpeg', webp:'image/webp', qoi:'application/octet-stream', ff:'application/octet-stream', ppm:'image/x-portable-pixmap'};
 const CAN_PICK = 'showSaveFilePicker' in window;      // Chromium only; Firefox/Safari save to the browser's Downloads folder
 async function output(blob, base, ext, handle, note){

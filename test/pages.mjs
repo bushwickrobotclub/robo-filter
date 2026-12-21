@@ -202,14 +202,18 @@ for (const [file, lang, variant] of PAGES) {
         navigator.share = async d => { if (m === 'retry' && n++ === 0) throw new DOMException('gesture expired', 'NotAllowedError'); window.__shared.push(d.files[0].name + ':' + d.files[0].type + ':' + d.files[0].size); }; } }, [mode, platform]);
     await mp.goto(pathToFileURL(join(root, file)).href); await mp.waitForTimeout(100);
     await mp.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; c.getContext('2d').fillRect(0, 0, 600, 400); document.body.classList.add('has-img'); img = c; img.name = 'photo.jpg'; });
-    const open = await mp.evaluate(() => { document.getElementById('save').click(); return { info: document.getElementById('sinfo').textContent, focus: document.activeElement.id }; });
+    const open = await mp.evaluate(() => { document.getElementById('save').click(); const ok = document.getElementById('sok'); return { info: document.getElementById('sinfo').textContent, focus: document.activeElement.id, busy: document.getElementById('smodal').classList.contains('busy'), okOff: ok.disabled, okText: ok.textContent }; });
     const size = L.full_size.replace('{w}', 600).replace('{h}', 400);
     if (mode === 'iphone') {
-      ok(open.info === L.preparing, `${tag}: while the image is prepared the dialog says "${open.info}"`);
+      ok(open.info === L.preparing_note, `${tag}: while the image is prepared the dialog says "${open.info}"`);
       ok(open.focus !== 'sname', `${tag}: on a phone the name field is not focused on open (no keyboard while preparing; focus on #${open.focus})`);
     }
+    ok(open.busy && open.okOff && open.okText === L.preparing, `${tag}: while preparing, the dialog is visibly busy (Save disabled and reads "${open.okText}")`);
+    ok(open.info === L.preparing_note, `${tag}: the busy line explains the wait ("${open.info}")`);
     const back = await mp.waitForFunction(s => document.getElementById('sinfo').textContent === s, size, { timeout: 3000 }).then(() => true, () => false);
-    if (mode === 'iphone') ok(back, `${tag}: then the size line comes back ("${size}")`);
+    ok(back, `${tag}: then the size line comes back ("${size}")`);
+    const idle = await mp.evaluate(() => ({ busy: document.getElementById('smodal').classList.contains('busy'), off: document.getElementById('sok').disabled, text: document.getElementById('sok').textContent }));
+    ok(!idle.busy && !idle.off && idle.text === L.save_ok, `${tag}: when ready, Save is enabled and reads "${idle.text}"`);
     const st = await mp.evaluate(() => ({ opts: [...document.querySelectorAll('#fmt option')].filter(o => !o.hidden && !o.disabled).map(o => o.value).join(), hint: document.getElementById('shint').hidden ? '' : document.getElementById('shint').textContent }));
     if (mode === 'iphone') { ok(st.opts === 'png,jpeg', `${tag}: on a phone the format list is PNG and JPEG only (${st.opts})`); ok(st.hint === L.photos_hint_ios, `${tag}: iPhone hint says to choose Save Image`); }
     if (mode === 'android') ok(st.hint === L.photos_hint_android, `${tag}: Android hint says Downloads, Gallery/Photos`);

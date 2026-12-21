@@ -109,6 +109,7 @@
  "download": "descargar",
  "hold_info": "mantén pulsada la imagen para guardarla",
  "preparing": "preparando…",
+ "preparing_note": "preparando: puede tardar unos segundos con una imagen grande; la página puede pausarse y lo que escribas aparecerá enseguida",
  "share": "Compartir",
  "resized": "reducida a {w}×{h} para ir más rápido (original {ow}×{oh}); se guarda con este tamaño",
  "empty_hint": "sube una imagen para empezar",

@@ -106,6 +106,7 @@
  "download": "download",
  "hold_info": "touch and hold the picture to save it",
  "preparing": "preparing…",
+ "preparing_note": "preparing: this can take a few seconds for a big picture; the page may pause, and your typing will appear right after",
  "share": "Share",
  "resized": "resized to {w}×{h} for speed (original {ow}×{oh}); saves are at this size",
  "empty_hint": "upload an image to start",

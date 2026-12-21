@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.11.2] - 2026-12-20
+- Save dialog: while the picture is being prepared (it can take a few seconds for a big one, and the page may pause) Save is disabled and reads "preparing…", and a bold line says why and that typing will appear right after. Fixed: it looked broken (Esti).
+
 ## [0.11.1] - 2026-12-20
 - The unlocked padlock is a little stronger (opacity .65) so it stays easy to see on a working control (rebbe should).
 
