@@ -466,7 +466,7 @@ function openSave(){
 // Encode while the dialog is open, so the share sheet can open right on the tap (browsers want it inside the gesture).
 // The size line says "preparing…" until it is ready; the render is synchronous, so it starts after that text has painted.
 function setBusy(on){
-  $('smodal').classList.toggle('busy', on); $('smodal').setAttribute('aria-busy', String(on));
+  $('smodal').classList.toggle('busy', on);   // no aria-busy: it can hold back the polite #sinfo announcement
   $('sok').disabled = on; $('sok').textContent = on ? T.preparing : T.save_ok;
   if (on) $('sinfo').textContent = T.preparing_note;
 }
@@ -476,7 +476,7 @@ function prepareInDialog(){
   requestAnimationFrame(() => setTimeout(() => {
     if ($('smodal').hidden){ setBusy(false); return; }   // closed (Escape, Cancel) before it started: prepare nothing
     prepare(); const p = prepared;
-    p.then(() => { if (prepared === p && !$('smodal').hidden){ $('sinfo').textContent = sizeText; setBusy(false); } });
+    p.then(() => { if (prepared === p && preparedFmt === curFmt() && !$('smodal').hidden){ $('sinfo').textContent = sizeText; setBusy(false); } });
   }, 0));
 }
 function closeSave(keep){ $('smodal').hidden = true; setBusy(false); if (!keep){ prepared = null; preparedFmt = ''; } if (lastFocus) lastFocus.focus(); }
@@ -556,7 +556,7 @@ $('save').onclick = openSave; $('sok').onclick = doSave; $('sno').onclick = () =
 // Keep Tab inside an open dialog (aria-modal promises that).
 function trapTab(e, box){ if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('input,select,button,a[href],[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent);
   if (!f.length) return; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
-$('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); doSave(); } });
+$('smodal').addEventListener('keydown', e => { trapTab(e, $('smodal')); if (e.key === 'Escape') closeSave(); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); if (!$('sok').disabled) doSave(); } });
 $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) closeSave(); });
 
 let loadGen = 0;
