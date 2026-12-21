@@ -53,12 +53,17 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #dragHint[hidden],#modal[hidden],#smodal[hidden],#rmodal[hidden]{display:none}
 #modal,#smodal,#rmodal{position:fixed;inset:0;z-index:50;background:rgba(15,22,48,.6);display:flex;align-items:center;justify-content:center}
 #modal .card,#smodal .card,#rmodal .card{background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:6px;padding:18px;width:340px;max-width:90vw;max-height:90dvh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
-#modal h2,#smodal h2,#rmodal h2{margin:0 0 10px}#rmodal img{width:100%;max-height:min(320px,45dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}#rmodal p{color:var(--muted);font-size:12px}#rname{margin-top:8px;word-break:break-all}
+#modal h2,#smodal h2,#rmodal h2{margin:0 0 10px}
+#cc{display:block;width:min(100%,38dvh);aspect-ratio:1;height:auto;margin:0 auto;background:#10162c;border:2px solid var(--line);touch-action:none;cursor:grab}
+#casp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#casp button{flex:1 1 auto;width:auto;margin:0;padding:5px 4px;font-size:12px}
+#cload{padding:2rem 0;text-align:center;color:var(--muted)}
+#cwrap label{display:flex;gap:8px;align-items:center;margin:6px 0}#czoom{flex:1;min-width:0;accent-color:var(--violet)}#rmodal img{width:100%;max-height:min(320px,45dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}#rmodal p{color:var(--muted);font-size:12px}#rname{margin-top:8px;word-break:break-all}
 #rdl{display:block;flex:1;text-align:center;padding:9px;margin:6px 0;border:2px solid var(--line);border-radius:4px;background:var(--key-bg);color:var(--key-fg);font-weight:bold;text-decoration:none}#modal img{width:100%;max-height:min(260px,40dvh);object-fit:contain;background:var(--field);border:2px solid var(--line)}
 #mname{margin-top:8px;word-break:break-all}#modal p{color:var(--muted);font-size:12px}
 #smodal label{font-size:12px}#smodal input[type=text]{width:100%;margin:4px 0 10px;padding:8px;background:var(--field);border:2px solid var(--line);border-radius:4px;font-size:14px}
 #smodal select{margin:4px 0 8px}#smodal small{display:block;margin-bottom:10px}#smodal small[hidden]{display:none}
-.row{display:flex;gap:8px}#smodal .primary,#modal .primary,#rmodal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
+.row{display:flex;gap:8px}
+#modal .row,#smodal .row,#rmodal .row{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:8px 18px 18px;background:var(--paper)}   /* the buttons stay on screen when the card scrolls */#smodal .primary,#modal .primary,#rmodal .primary{background:var(--key-bg);color:var(--key-fg);font-weight:bold}
 #knobs,#mknobs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 4px;margin-top:8px}
 .knob{text-align:center;user-select:none;outline:none}
 .knob svg{width:58px;height:58px;cursor:ns-resize;display:block;margin:0 auto;touch-action:none}
@@ -93,7 +98,7 @@ body.has-img #empty{display:none}
   #app{flex-direction:column;border-top:2px solid var(--line);padding:0 12px}
   #side,#right{display:contents}
   #side>h1{order:0;margin:12px 0 0}
-  #upload{order:1}#main{order:2;padding:8px 0}#save{order:3}#hold{order:4}#bigknob{order:5}#rowS{order:6}
+  #upload{order:1}#main{order:2;padding:8px 0}#save{order:3}#cropbtn{order:4}#hold{order:4}#bigknob{order:5}#rowS{order:6}
   #right>details:nth-of-type(1){order:7}#right>details:nth-of-type(2){order:8}
   #preset{order:9}#rowT{order:10}#rowE{order:11}#copy{order:12}#side>label{order:13}#reset{order:14}#info{order:15}
   #side>h1,#info{margin-bottom:6px}
@@ -109,6 +114,7 @@ body.has-img #empty{display:none}
 <div id="side">
  <h1>robo-filter <small>{{version}}</small></h1>
  <button id="save" class="needs-img" title="{{save_title}}"><span id="saveIcon">⤓</span><span id="saveLabel">{{save}}</span></button>
+ <button id="cropbtn" class="needs-img">{{crop_btn}}</button>
  <button id="hold" class="needs-img" aria-pressed="false">{{show_orig}}</button>
  <button id="copy" class="needs-img">{{copy}}</button>
  <label class="needs-img" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="appfx" checked> {{appfx}}</label>
@@ -133,8 +139,13 @@ body.has-img #empty{display:none}
 {{footer}}
 <div id="dragHint" hidden>{{drag_hint}}</div>
 <div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
- <div class="card"><h2 id="mtitle">{{use_title}}</h2><img id="mthumb" alt="{{use_alt}}"><div id="mname"></div><small id="mdims"></small>
- <p>{{use_note}}</p>
+ <div class="card"><h2 id="mtitle">{{crop_title}}</h2>
+ <div id="cload">{{loading}}</div>
+ <div id="cwrap" hidden><canvas id="cc" width="320" height="320" tabindex="0" role="img" aria-label="{{crop_aria}}"></canvas>
+  <div id="casp" role="group" aria-label="{{asp_aria}}"><button data-a="orig" aria-pressed="true">{{asp_orig}}</button><button data-a="1:1" aria-pressed="false">1:1</button><button data-a="4:5" aria-pressed="false">4:5</button><button data-a="9:16" aria-pressed="false">9:16</button><button data-a="16:9" aria-pressed="false">16:9</button></div>
+  <label>{{crop_zoom}} <input type="range" id="czoom" min="1" max="6" step="0.01" value="1"></label></div>
+ <div id="mname"></div><small id="mdims"></small>
+ <p>{{crop_hint}}</p>
  <div class="row"><button id="mno">{{cancel}}</button><button id="mok" class="primary">{{use_ok}}</button></div></div></div>
 <div id="smodal" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
  <div class="card"><h2 id="stitle" tabindex="-1">{{save_dlg}}</h2>
@@ -512,27 +523,50 @@ $('smodal').addEventListener('click', e => { if (e.target === $('smodal')) close
 let loadGen = 0;
 const WORK_MAX = 2400;   // long side of the working picture; a 12 MP phone photo is never kept (or redrawn) at full size
 function setHasImg(){ document.body.classList.add('has-img'); }
-function load(file){
-  const gen = ++loadGen, im = new Image(), u = URL.createObjectURL(file);   // gen: a slower, older load must never overwrite a newer one
-  im.onload = async () => {
-    if (gen !== loadGen){ URL.revokeObjectURL(u); return; }          // a newer load started meanwhile
-    const w = im.naturalWidth, h = im.naturalHeight, big = Math.max(w, h);
-    if (img && img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
-    let work = im, note = '';
-    if (big > WORK_MAX){
+// decodeWork: file -> {src (an <img> or canvas, long side <= WORK_MAX), note, url}; rejects when it can't be opened or a newer load took over
+function decodeWork(file, gen){
+  return new Promise((resolve, reject) => {
+    const im = new Image(), u = URL.createObjectURL(file), stale = () => gen !== loadGen;
+    im.onload = async () => {
+      if (stale()){ URL.revokeObjectURL(u); return reject(new Error('stale')); }
+      const w = im.naturalWidth, h = im.naturalHeight, big = Math.max(w, h);
+      if (big <= WORK_MAX){ im.name = file.name; return resolve({src: im, note: '', w, h}); }
       const k = WORK_MAX / big, W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
       let bmp = null; try { bmp = await createImageBitmap(file, {resizeWidth: W, resizeHeight: H, resizeQuality: 'high', imageOrientation: 'from-image'}); } catch { bmp = null; }   // decodes small straight away where supported; a browser without it falls to the <img> path, which orients correctly
-      if (gen !== loadGen){ if (bmp && bmp.close) bmp.close(); URL.revokeObjectURL(u); return; }
+      if (stale()){ if (bmp && bmp.close) bmp.close(); URL.revokeObjectURL(u); return reject(new Error('stale')); }
       const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp || im, 0, 0, W, H);
       if (bmp && bmp.close) bmp.close(); URL.revokeObjectURL(u); im.onload = im.onerror = null; im.src = '';   // (clearing src fires onerror: detach first)
-      work = c; note = fmt(T.resized, {w: W, h: H, ow: w, oh: h});
-    }
-    const old = img; work.name = file.name; img = work; setHasImg();
-    if (old instanceof HTMLCanvasElement && old !== work) old.width = old.height = 0;   // hand the replaced picture's memory back
-    $('info').textContent = note || `${w}×${h}`; schedule();
-  };
-  im.onerror = () => { URL.revokeObjectURL(u); if (gen === loadGen) $('info').textContent = fmt(T.cant_open, {name: file.name}); };
-  im.src = u;
+      c.name = file.name; resolve({src: c, note: fmt(T.resized, {w: W, h: H, ow: w, oh: h}), w, h});
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); reject(new Error(stale() ? 'stale' : 'decode')); };
+    im.src = u;
+  });
+}
+// ---- crop & zoom: the picture the filter sees is a window (aspect, zoom, centre) onto the working copy; the working copy is kept so it can be re-cropped later
+const ASPECTS = {'1:1': 1, '4:5': 4/5, '9:16': 9/16, '16:9': 16/9};
+const cropDefault = () => ({aspect: 'orig', zoom: 1, cx: .5, cy: .5});
+let origSrc = null, cropState = cropDefault();   // the adopted working copy and the window applied to it
+function cropGeom(src, st){
+  const sw = src.width, sh = src.height, a = st.aspect === 'orig' ? sw / sh : ASPECTS[st.aspect];
+  const bw = Math.min(sw, sh * a), bh = bw / a, rw = bw / st.zoom, rh = bh / st.zoom;       // the window at zoom 1 is the biggest one of that shape that fits
+  return {sw, sh, a, rw, rh, cx: Math.min(Math.max(st.cx * sw, rw / 2), sw - rw / 2), cy: Math.min(Math.max(st.cy * sh, rh / 2), sh - rh / 2)};
+}
+function cropResult(src, st){
+  if (st.aspect === 'orig' && st.zoom <= 1.0001) return src;   // untouched: no copy
+  const G = cropGeom(src, st), ow = Math.max(1, Math.round(G.rw)), oh = Math.max(1, Math.round(G.rh));
+  const c = document.createElement('canvas'); c.width = ow; c.height = oh; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(src, G.cx - G.rw / 2, G.cy - G.rh / 2, G.rw, G.rh, 0, 0, ow, oh); return c;
+}
+function release(o, keep){ if (!o || keep.includes(o)) return; if (o instanceof HTMLCanvasElement) o.width = o.height = 0; else if (o.src && o.src.startsWith('blob:')) URL.revokeObjectURL(o.src); }
+function adopt(src, st, name, note){
+  const oldImg = img, oldOrig = origSrc, out = cropResult(src, st);
+  origSrc = src; cropState = {...st}; out.name = name; img = out; setHasImg();
+  release(oldImg, [out, src]); release(oldOrig, [out, src]);                       // hand the replaced picture's memory back
+  $('info').textContent = note || `${out.width}×${out.height}`; schedule();
+}
+function load(file){            // no dialog: decode and use as is (the dialog path is askLoad)
+  const gen = ++loadGen;
+  decodeWork(file, gen).then(r => adopt(r.src, cropDefault(), file.name, r.note)).catch(e => { if (e.message !== 'stale') $('info').textContent = fmt(T.cant_open, {name: file.name}); });
 }
 $('upload').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) askLoad(f); };
@@ -543,16 +577,52 @@ addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.ty
 addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth-1); if (!dragDepth){ hint.hidden = true; } });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; hint.hidden = true; const f = e.dataTransfer.files[0]; if (f) askLoad(f); });
-let pending = null, lastFocus = null;
-function askLoad(f){
-  if (!f.type.startsWith('image/')){ $('info').textContent = fmt(T.not_image, {name: f.name}); return; }
-  pending = f; lastFocus = document.activeElement;
-  const url = URL.createObjectURL(f); const th = $('mthumb'); th.onload = () => { $('mdims').textContent = `${th.naturalWidth}×${th.naturalHeight} · ${(f.size/1024).toFixed(0)} KB`; }; th.src = url;
-  $('mname').textContent = f.name; $('modal').hidden = false; $('mok').focus();
+let pending = null, lastFocus = null, cropSrc = null, cropSt = null, cropEdit = false, cropNote = '', cropName = '';
+const cc = $('cc'), ptrs = new Map(); let pinchD = 0, pinchZ = 1;
+const cropK = G => Math.min(cc.width - 16, (cc.height - 16) * G.a) / G.rw;
+function drawCrop(){
+  if (!cropSrc) return;
+  const G = cropGeom(cropSrc, cropSt), g = cc.getContext('2d'), bw = cc.width, bh = cc.height, fw = Math.min(bw - 16, (bh - 16) * G.a), fh = fw / G.a, fx = (bw - fw) / 2, fy = (bh - fh) / 2, k = fw / G.rw;
+  g.fillStyle = '#10162c'; g.fillRect(0, 0, bw, bh);
+  g.drawImage(cropSrc, fx - (G.cx - G.rw / 2) * k, fy - (G.cy - G.rh / 2) * k, G.sw * k, G.sh * k);
+  g.fillStyle = 'rgba(10,16,40,.66)'; g.fillRect(0, 0, bw, fy); g.fillRect(0, fy + fh, bw, bh - fy - fh); g.fillRect(0, fy, fx, fh); g.fillRect(fx + fw, fy, bw - fx - fw, fh);
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(fx, fy, fw, fh);
+  $('mdims').textContent = fmt(T.crop_size, {w: Math.round(G.rw), h: Math.round(G.rh)});
 }
-function closeModal(ok){ const f = pending, th = $('mthumb'), u = th.src; pending = null; $('modal').hidden = true; th.removeAttribute('src'); if (u.startsWith('blob:')) URL.revokeObjectURL(u);
-  if (ok && f) load(f); if (lastFocus) lastFocus.focus(); }
-$('mok').onclick = () => closeModal(true); $('mno').onclick = () => closeModal(false);
+function setZoom(z){ cropSt.zoom = Math.min(6, Math.max(1, z)); $('czoom').value = cropSt.zoom; drawCrop(); }
+function setAspect(a){ cropSt.aspect = a; for (const b of $('casp').children) b.setAttribute('aria-pressed', String(b.dataset.a === a)); drawCrop(); }
+function showCrop(){ $('cload').hidden = true; $('cwrap').hidden = false; setAspect(cropSt.aspect); setZoom(cropSt.zoom); $('mok').disabled = false; }
+function movePan(dx, dy){ const G = cropGeom(cropSrc, cropSt), k = cropK(G); cropSt.cx = (G.cx - dx / k) / G.sw; cropSt.cy = (G.cy - dy / k) / G.sh; drawCrop(); }
+cc.addEventListener('pointerdown', e => { cc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); pinchZ = cropSt.zoom; } e.preventDefault(); });
+cc.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p || !cropSrc) return; const s = cc.width / cc.getBoundingClientRect().width;
+  if (ptrs.size === 1){ movePan((e.clientX - p.x) * s, (e.clientY - p.y) * s); }
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 2 && pinchD > 0){ const [a, b] = [...ptrs.values()]; setZoom(pinchZ * Math.hypot(a.x - b.x, a.y - b.y) / pinchD); }
+});
+for (const ev of ['pointerup', 'pointercancel']) cc.addEventListener(ev, e => { ptrs.delete(e.pointerId); pinchD = 0; });
+cc.addEventListener('wheel', e => { if (!cropSrc) return; e.preventDefault(); setZoom(cropSt.zoom * Math.exp(-e.deltaY * 0.002)); }, {passive: false});
+cc.addEventListener('keydown', e => { if (!cropSrc) return; const step = 20 * (e.shiftKey ? 3 : 1), d = {ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]}[e.key];
+  if (d){ e.preventDefault(); movePan(d[0], d[1]); } else if (e.key === '+' || e.key === '='){ e.preventDefault(); setZoom(cropSt.zoom * 1.1); } else if (e.key === '-'){ e.preventDefault(); setZoom(cropSt.zoom / 1.1); } });
+$('czoom').addEventListener('input', () => setZoom(+$('czoom').value));
+for (const b of $('casp').children) b.addEventListener('click', () => setAspect(b.dataset.a));
+function openCropDialog(title){ lastFocus = document.activeElement; $('mtitle').textContent = title; $('mok').disabled = true; $('cload').hidden = false; $('cwrap').hidden = true; $('mdims').textContent = ''; $('modal').hidden = false; $('mno').focus(); }
+function askLoad(f){        // a new picture: decode, then crop & zoom (optional) before it goes into the filter
+  if (!f.type.startsWith('image/')){ $('info').textContent = fmt(T.not_image, {name: f.name}); return; }
+  const gen = ++loadGen; pending = f; cropEdit = false; cropName = f.name; $('mname').textContent = f.name; openCropDialog(T.crop_title);
+  decodeWork(f, gen).then(r => { if (gen !== loadGen || pending !== f){ release(r.src, []); return; } cropSrc = r.src; cropNote = r.note; cropSt = cropDefault(); showCrop(); $('mok').focus(); })
+    .catch(e => { if (e.message === 'stale') return; closeModal(false); $('info').textContent = fmt(T.cant_open, {name: f.name}); });
+}
+function editCrop(){        // the same dialog on the picture already loaded (its working copy is kept for this)
+  if (!origSrc) return; pending = null; cropEdit = true; cropSrc = origSrc; cropSt = {...cropState}; cropName = img.name || ''; cropNote = ''; $('mname').textContent = cropName; openCropDialog(T.crop_title); showCrop(); $('mok').focus();
+}
+function closeModal(ok){
+  const src = cropSrc, st = cropSt, edit = cropEdit; $('modal').hidden = true; ptrs.clear(); cropSrc = null; pending = null;
+  if (ok && src) adopt(src, st, cropName, edit ? '' : cropNote);
+  else if (src && !edit) release(src, []);                                         // cancelled upload: give it back
+  if (lastFocus) lastFocus.focus();
+}
+$('mok').onclick = () => closeModal(true); $('mno').onclick = () => closeModal(false); $('cropbtn').onclick = editCrop;
 $('modal').addEventListener('keydown', e => { trapTab(e, $('modal')); if (e.key === 'Escape') closeModal(false); });
 $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(false); });
 const APP_FX = .75;   // the app itself wears 75% of the current filter (preview image is exempt so it stays honest)

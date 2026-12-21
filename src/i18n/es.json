@@ -26,9 +26,6 @@
  "fine_sum": "diales finos",
  "fine_note": "(diales: arrastra arriba/abajo · Mayús = fino · doble clic = restablecer · los diales con marcas saltan de paso en paso)",
  "drag_hint": "suelta para cargar una imagen",
- "use_title": "¿Usar esta imagen?",
- "use_alt": "vista previa de la imagen soltada",
- "use_note": "Reemplaza la imagen con la que trabajas. Tus ajustes de diales se quedan.",
  "cancel": "Cancelar",
  "use_ok": "Usar esta imagen",
  "save_dlg": "Guardar imagen",
@@ -117,5 +114,14 @@
  "empty_hint": "sube una imagen para empezar",
  "empty_hint2": "o suelta una en cualquier parte de la página",
  "d_brightness": "brillo",
- "brightness_title": "Brillo: aclara u oscurece la imagen antes del filtro (0 = sin cambio). Los negros y los blancos no cambian, los tonos medios se mueven."
+ "brightness_title": "Brillo: aclara u oscurece la imagen antes del filtro (0 = sin cambio). Los negros y los blancos no cambian, los tonos medios se mueven.",
+ "crop_title": "Recortar y ampliar",
+ "loading": "cargando…",
+ "crop_aria": "Vista previa: arrastra para mover, pellizca o usa el deslizador para ampliar. Las flechas mueven, más y menos amplían.",
+ "asp_aria": "Forma",
+ "asp_orig": "original",
+ "crop_zoom": "zoom",
+ "crop_hint": "Arrastra para mover, pellizca o usa el deslizador para ampliar. La parte sombreada se deja fuera. Todo ocurre en tu dispositivo.",
+ "crop_btn": "recortar y ampliar",
+ "crop_size": "ventana de {w}×{h} px"
 }

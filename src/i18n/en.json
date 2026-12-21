@@ -23,9 +23,6 @@
  "fine_sum": "fine dials",
  "fine_note": "(knobs: drag up/down · shift = fine · double-click = reset · ticked knobs click into steps)",
  "drag_hint": "drop to load an image",
- "use_title": "Use this image?",
- "use_alt": "preview of the dropped image",
- "use_note": "It replaces the picture you're working on. Your dial settings stay.",
  "cancel": "Cancel",
  "use_ok": "Use this image",
  "save_dlg": "Save picture",
@@ -114,5 +111,14 @@
  "empty_hint": "upload an image to start",
  "empty_hint2": "or drop one anywhere on the page",
  "d_brightness": "brightness",
- "brightness_title": "Brightness: lifts or darkens the picture before the filter (0 = unchanged). Blacks and whites stay put, the midtones move."
+ "brightness_title": "Brightness: lifts or darkens the picture before the filter (0 = unchanged). Blacks and whites stay put, the midtones move.",
+ "crop_title": "Crop & zoom",
+ "loading": "loading…",
+ "crop_aria": "Picture preview: drag to move, pinch or use the zoom slider to zoom. Arrow keys move, plus and minus zoom.",
+ "asp_aria": "Shape",
+ "asp_orig": "original",
+ "crop_zoom": "zoom",
+ "crop_hint": "Drag to move, pinch or use the slider to zoom. The shaded part is left out. It all happens on your device.",
+ "crop_btn": "crop & zoom",
+ "crop_size": "{w}×{h} px window"
 }

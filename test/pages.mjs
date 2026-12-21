@@ -24,7 +24,7 @@ const en = JSON.parse(readFileSync(join(root, 'src/i18n/en.json'), 'utf8')), es 
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'); // 1x1 PNG: scales to the dialog's full picture height
 const version = readFileSync(join(root, 'VERSION'), 'utf8').trim();
 // strings that must differ between the languages (a copy-paste English string left in es.json would pass the key check)
-const SAME_OK = new Set(['p_ig_moire', 'save_ok_none', 'f_png', 'f_webp', 'f_qoi', 'f_ff', 'f_ppm', 'd_seed', 'd_blur_none']);
+const SAME_OK = new Set(['p_ig_moire', 'asp_orig', 'crop_zoom', 'save_ok_none', 'f_png', 'f_webp', 'f_qoi', 'f_ff', 'f_ppm', 'd_seed', 'd_blur_none']);
 const same = Object.keys(en).filter(k => !k.startsWith('_') && en[k] === es[k] && !SAME_OK.has(k) && /[a-z]{4}/i.test(en[k]));
 ok(same.length === 0, 'es.json: every string is translated' + (same.length ? ' (still English: ' + same.join(', ') + ')' : ''));
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
@@ -93,6 +93,29 @@ for (const [file, lang, variant] of PAGES) {
     ok(r.small.w === 600 && r.small.h === 400, `${tag}: a small upload keeps its size (${r.small.w}x${r.small.h}, ${r.small.info})`);
     ok(eerrs.length === 0, `${tag}: loading pictures has no page errors ${eerrs.join(';')}`);
     await ec.close(); }
+  // crop & zoom: upload shows the crop dialog, a shape + zoom + pan change the picture the filter gets, and it can be redone after upload
+  { const kc = await b.newContext(); const kp = await kc.newPage(); const kerrs = []; kp.on('pageerror', e => kerrs.push(e.message));
+    await kp.goto(pathToFileURL(join(root, file)).href); await kp.waitForTimeout(100);
+    await kp.setInputFiles('#file', { name: 'wide.png', mimeType: 'image/png', buffer: tinyPng(400, 200) });
+    await kp.waitForFunction(() => !document.getElementById('cwrap').hidden, null, { timeout: 4000 });
+    await kp.click('#casp button[data-a="1:1"]');
+    await kp.evaluate(() => { const z = document.getElementById('czoom'); z.value = 2; z.dispatchEvent(new Event('input')); });
+    const box = await kp.evaluate(() => { const r = document.getElementById('cc').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await kp.mouse.move(box[0], box[1]); await kp.mouse.down(); await kp.mouse.move(box[0] - 30, box[1], { steps: 4 }); await kp.mouse.up();
+    const moved = await kp.evaluate(() => cropSt.cx);
+    await kp.click('#mok'); await kp.waitForFunction(() => document.getElementById('modal').hidden);
+    const r1 = await kp.evaluate(() => ({ w: img.width, h: img.height, orig: origSrc.width + 'x' + origSrc.height, st: cropState.aspect + '@' + cropState.zoom, save: document.getElementById('save').offsetParent !== null }));
+    ok(r1.w === r1.h && r1.w === 100 && r1.orig === '400x200', `${tag}: a 1:1 crop at zoom 2 of a 400x200 picture is 100x100 (got ${r1.w}x${r1.h}; original kept ${r1.orig})`);
+    ok(moved > 0.5, `${tag}: dragging the picture moves the window (centre x ${moved.toFixed(2)})`);
+    await kp.click('#cropbtn'); await kp.waitForSelector('#modal:not([hidden])');
+    const again = await kp.evaluate(() => ({ aspect: cropSt.aspect, zoom: cropSt.zoom }));
+    ok(again.aspect === '1:1' && Math.abs(again.zoom - 2) < .01, `${tag}: "crop & zoom" after upload reopens with the current window (${again.aspect} @ ${again.zoom})`);
+    await kp.click('#casp button[data-a="orig"]'); await kp.evaluate(() => { const z = document.getElementById('czoom'); z.value = 1; z.dispatchEvent(new Event('input')); }); await kp.click('#mok');
+    const r2 = await kp.evaluate(() => ({ w: img.width, h: img.height }));
+    ok(r2.w === 400 && r2.h === 200, `${tag}: re-cropping back to original restores the full picture (${r2.w}x${r2.h})`);
+    await kp.click('#cropbtn'); await kp.click('#mno'); ok((await kp.evaluate(() => img.width)) === 400, `${tag}: cancelling the crop keeps the picture`);
+    ok(kerrs.length === 0, `${tag}: crop flow has no page errors ${kerrs.join(';')}`);
+    await kc.close(); }
   // the real upload flow end to end: file input -> 'use this image?' dialog -> use -> tools appear; a slower older load never wins
   { const fc = await b.newContext(); const fp = await fc.newPage(); const ferrs = []; fp.on('pageerror', e => ferrs.push(e.message));
     await fp.goto(pathToFileURL(join(root, file)).href); await fp.waitForTimeout(100);
@@ -209,7 +232,7 @@ for (const [file, lang, variant] of PAGES) {
   { const lc = await b.newContext({ viewport: { width: 740, height: 360 } }); const lp = await lc.newPage();
     await lp.goto(pathToFileURL(join(root, file)).href); await lp.waitForTimeout(100);
     const r = await lp.evaluate(async () => { const c = document.createElement('canvas'); c.width = 400; c.height = 600; c.getContext('2d').fillRect(0, 0, 400, 600);
-      const t = document.getElementById('mthumb'); t.src = c.toDataURL(); await new Promise(res => t.onload = res); document.getElementById('modal').hidden = false;
+      cropSrc = c; cropSt = cropDefault(); openCropDialog(T.crop_title); showCrop();
       const ok = document.getElementById('mok').getBoundingClientRect(); return { bottom: ok.bottom, vh: innerHeight }; });
     ok(r.bottom <= r.vh, `${tag}: upload dialog buttons are on screen on a 740x360 landscape phone (bottom ${Math.round(r.bottom)} <= ${r.vh})`);
     await lc.close(); }
@@ -243,9 +266,9 @@ for (const [file, lang, variant] of PAGES) {
   { const c4 = await b.newContext({ viewport: { width: 800, height: 360 } }); const q = await c4.newPage();
     await q.goto(pathToFileURL(join(root, file)).href); await q.waitForTimeout(100);
     await q.setInputFiles('#file', { name: 'tall.png', mimeType: 'image/png', buffer: PNG1 });
-    await q.waitForFunction(() => !document.getElementById('modal').hidden && document.getElementById('mthumb').complete);
-    const d = await q.evaluate(() => { const c = document.querySelector('#modal .card'); return { h: c.getBoundingClientRect().height, max: innerHeight * 0.9, sh: c.scrollHeight }; });
-    ok(d.h <= d.max + 1 && d.sh > d.h, `${tag} @800x360: upload dialog fits (${Math.round(d.h)}px <= ${Math.round(d.max)}px) and scrolls (content ${d.sh}px)`);
+    await q.waitForFunction(() => !document.getElementById('modal').hidden && !document.getElementById('cwrap').hidden);
+    const d = await q.evaluate(() => { const c = document.querySelector('#modal .card'); return { h: c.getBoundingClientRect().height, max: innerHeight * 0.9, ok: document.getElementById('mok').getBoundingClientRect().bottom, vh: innerHeight }; });
+    ok(d.h <= d.max + 1 && d.ok <= d.vh, `${tag} @800x360: the crop dialog fits (${Math.round(d.h)}px <= ${Math.round(d.max)}px) with its buttons on screen`);
     await c4.close(); }
 }
 await b.close(); process.exit(bad ? 1 : 0);

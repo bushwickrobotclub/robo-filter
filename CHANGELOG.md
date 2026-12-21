@@ -1,6 +1,11 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.10.0] - 2026-12-20
+- Crop & zoom (Esti: "when you upload, you should be able to crop and zoom before inserting it into the filter", and after upload too). Uploading now opens a "Crop & zoom" dialog on the decoded picture: pick a shape (original, 1:1, 4:5, 9:16, 16:9), zoom with the slider, the mouse wheel or a two-finger pinch, and drag to move; the shaded part is left out; arrow keys move and plus/minus zoom. "Use this image" sends the cropped picture to the filter. The new "crop & zoom" button (shown once a picture is loaded) reopens the same dialog on the picture already loaded, with the current window, so the crop can be redone later without re-uploading. Cancelling keeps what you had. The working copy (long side at most 2400 px) is kept for re-cropping, and the replaced copies' memory is handed back.
+- The dialog's buttons stay on screen when the card scrolls on a short (landscape) phone.
+- Tests: a 1:1 crop at zoom 2 of a 400x200 picture is 100x100, dragging moves the window, "crop & zoom" reopens with the current window, re-cropping back to original restores the full picture, cancel keeps the picture.
+
 ## [0.9.10] - 2026-12-20
 - Fix (rebbe, must): a JS-style `//` comment in the stylesheet made the browser drop the whole `#empty` rule, so the empty state lost its dashed, centered box. Now a real CSS comment; tests assert the box is styled and that no `//` comment appears in any stylesheet.
 - A stale upload can no longer overwrite a newer one in the small-image path either (the generation check is also at the top of `onload`; a stale `onerror` no longer overwrites the status line); a test covers two quick small loads.
