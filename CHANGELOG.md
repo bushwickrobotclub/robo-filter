@@ -1,6 +1,10 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.11.0] - 2026-12-20
+- Semver note: 0.9.8 to 0.10.1 added features under patch and minor numbers; from here on a new feature bumps MINOR. 0.11.0 is the release that carries all of them (empty state, upload cap, brightness, crop & zoom, locks, Photos saving, smooth dials).
+- Locks, rebbe shoulds: sliders are named by their own label only (the lock button no longer leaks into the accessible name); an unlocked padlock is dimmed and a locked one has a filled background, so the state is readable at a glance.
+
 ## [0.10.1] - 2026-12-20
 - Locks (Esti: "you should be able to lock dials and sliders... lock and then shuffle the unlocked"): every dial and slider, Intensity and Brightness included, has a small 🔓/🔒 toggle. A locked control is frozen at its value: scramble (full and gentle), undo-scramble, presets, templates and reset skip it, and it can't be dragged, typed over or moved by keyboard; it looks dimmed, is announced (`aria-pressed` on the toggle, `aria-disabled` on the dial) and its slider is disabled. Locks last for the session and are not saved in templates.
 - Crop & zoom fixes from the 0.10.0 rebbe (musts): a picture dropped while the "crop & zoom" edit dialog was open, then Cancel, no longer releases the live picture (it left a 0x0 canvas and an error); Tab can reach the crop canvas, so arrow-key panning works from the keyboard. Shoulds: a decode failure landing after the dialog was closed no longer closes another dialog; the canvas is `role="application"` and the window size is announced (`aria-live`); the backing store follows the screen's pixel ratio (sharp on phones) and drags are exact.

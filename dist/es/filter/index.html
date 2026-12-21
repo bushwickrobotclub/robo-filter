@@ -88,6 +88,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #casp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#casp button{flex:1 1 auto;width:auto;margin:0;padding:5px 4px;font-size:12px}
 #cload{padding:2rem 0;text-align:center;color:var(--muted)}
 .knob{position:relative}
+button.lk[aria-pressed=false]{opacity:.45}
+button.lk[aria-pressed=true]{opacity:1;background:var(--ink);color:var(--paper);border-radius:4px}
 button.lk{width:auto;margin:0;padding:0 2px;border:0;background:transparent;font-size:14px;line-height:1;cursor:pointer;min-width:24px;min-height:24px}
 .knob > button.lk{position:absolute;top:-4px;right:2px}
 label > button.lk{float:none;margin-left:6px;vertical-align:middle}
@@ -329,6 +331,7 @@ function makeSlider(key, label, mn, mx, st, dflt){
   l.append(label + ' ');
   const val = document.createElement('span'), inp = document.createElement('input'); inp.type = 'range'; inp.min = mn; inp.max = mx; inp.step = st;
   l.append(val, inp);
+  inp.setAttribute('aria-label', label);   // the lock button sits inside the label: name the slider by its own label only
   inp.addEventListener('input', () => { if (LOCKED.has(key)){ KN[key].update(); return; } S[key] = +inp.value; KN[key].update(); markCustom(); schedule(); });
   inp.addEventListener('dblclick', () => { if (LOCKED.has(key)) return; S[key] = dflt; KN[key].update(); schedule(); });
   KN[key] = { update(){ inp.value = S[key]; val.textContent = (+S[key]).toFixed(dec); } };
