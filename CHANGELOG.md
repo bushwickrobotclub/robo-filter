@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.11.1] - 2026-12-20
+- The unlocked padlock is a little stronger (opacity .65) so it stays easy to see on a working control (rebbe should).
+
 ## [0.11.0] - 2026-12-20
 - Semver note: 0.9.8 to 0.10.1 added features under patch and minor numbers; from here on a new feature bumps MINOR. 0.11.0 is the release that carries all of them (empty state, upload cap, brightness, crop & zoom, locks, Photos saving, smooth dials).
 - Locks, rebbe shoulds: sliders are named by their own label only (the lock button no longer leaks into the accessible name); an unlocked padlock is dimmed and a locked one has a filled background, so the state is readable at a glance.
