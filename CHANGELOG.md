@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.11.5] - 2026-12-23
+- Club pages: "bunny time" in the apps menu.
+
 ## [0.11.4] - 2026-12-20
 - Save dialog (rebbe): no aria-busy (it can hold back the spoken explanation); the busy state only clears for the current format; Enter in the name field waits while Save is disabled.
 

@@ -59,8 +59,8 @@ const FOOT = { en: 'free software. Nothing you load leaves your browser.', es: '
 const SRC = { en: 'source (AGPL-3.0)', es: 'código fuente (AGPL-3.0)' };
 
 const CLUB_TOP = {
-  en: `<div class="top"><nav aria-label="site"><a href="/en/">home</a><a href="/en/manifesto/">manifesto</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/en/filter/" aria-current="page">filter</a></div></details></nav><nav class="lang" aria-label="language"><b aria-current="true">en</b> &middot; <a href="/es/filter/" hreflang="es" lang="es" aria-label="es, Español">es</a></nav></div>`,
-  es: `<div class="top"><nav aria-label="sitio"><a href="/es/">inicio</a><a href="/es/manifiesto/">manifiesto</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/es/filter/" aria-current="page">filtro</a></div></details></nav><nav class="lang" aria-label="idioma"><a href="/en/filter/" hreflang="en" lang="en" aria-label="en, English">en</a> &middot; <b aria-current="true">es</b></nav></div>`,
+  en: `<div class="top"><nav aria-label="site"><a href="/en/">home</a><a href="/en/manifesto/">manifesto</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/en/filter/" aria-current="page">filter</a><a href="/en/bunny-time/">bunny time</a></div></details></nav><nav class="lang" aria-label="language"><b aria-current="true">en</b> &middot; <a href="/es/filter/" hreflang="es" lang="es" aria-label="es, Español">es</a></nav></div>`,
+  es: `<div class="top"><nav aria-label="sitio"><a href="/es/">inicio</a><a href="/es/manifiesto/">manifiesto</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/es/filter/" aria-current="page">filtro</a><a href="/es/bunny-time/">bunny time</a></div></details></nav><nav class="lang" aria-label="idioma"><a href="/en/filter/" hreflang="en" lang="en" aria-label="en, English">en</a> &middot; <b aria-current="true">es</b></nav></div>`,
 };
 const clubHead = l => `
 <meta name="description" content="${esc(DESC[l])}">
