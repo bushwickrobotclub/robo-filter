@@ -1,6 +1,9 @@
 # Changelog
 [Semantic Versioning](https://semver.org): MAJOR = breaks saved templates / CLI flags, MINOR = new features, PATCH = fixes. Bump only for real changes. 0.x = still settling.
 
+## [0.11.6] - 2026-12-26
+- Club pages: "bunny time" is its own item in the top nav, no longer in the apps menu. On phones the language toggle sits above the nav.
+
 ## [0.11.5] - 2026-12-23
 - Club pages: "bunny time" in the apps menu.
 
