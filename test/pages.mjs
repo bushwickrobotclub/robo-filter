@@ -46,7 +46,7 @@ for (const [file, lang, variant] of PAGES) {
       ? '<nav class="lang" aria-label="language"><b aria-current="true">en</b> &middot; <a href="/es/filter/" hreflang="es" lang="es" aria-label="es, Español">es</a></nav>'
       : '<nav class="lang" aria-label="idioma"><a href="/en/filter/" hreflang="en" lang="en" aria-label="en, English">en</a> &middot; <b aria-current="true">es</b></nav>';
     ok(html.includes(langNav), `${tag}: lang toggle markup exactly as the club gate expects`);
-    ok(html.includes('<details class="apps"><summary>apps</summary>'), `${tag}: apps dropdown inside the site nav`);
+    ok(html.includes(`<a href="/${lang}/bunny-time/">bunny time</a><details class="apps"><summary>apps</summary>`), `${tag}: bunny time tab, then the apps dropdown, inside the site nav`);
   }
   const ctx = await b.newContext(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(pathToFileURL(join(root, file)).href); await p.waitForTimeout(150);

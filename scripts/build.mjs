@@ -24,11 +24,14 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const APPS_CSS = `<style>
 .apps{position:relative}
 .top{flex-wrap:wrap;row-gap:.25rem}
+.top nav:not(.lang){flex-wrap:wrap;column-gap:clamp(.6rem,3vw,1.25rem);font-size:min(1em,3.6vw)}
+.top nav:not(.lang)>a{white-space:nowrap}
+.top nav.lang{margin-left:auto}
 .apps summary{display:inline-block;white-space:nowrap;padding:.25rem 0;color:#1D52BE;text-decoration:underline;cursor:pointer;list-style:none}
 .apps summary::-webkit-details-marker{display:none}
 .apps summary::after{content:"\\25BE";display:inline-block;margin-left:.3ch;text-decoration:none}
 .apps[open] summary::after{content:"\\25B4"}
-.apps .menu{position:absolute;z-index:10;left:0;top:100%;min-width:9rem;margin-top:.25rem;padding:.35rem .75rem;background:#D8E6F8;border:2px solid #1D52BE}
+.apps .menu{position:absolute;z-index:10;right:0;top:100%;min-width:9rem;margin-top:.25rem;padding:.35rem .75rem;background:#D8E6F8;border:2px solid #1D52BE}
 .apps .menu a{display:block;padding:.35rem 0}
 @media (prefers-color-scheme:dark){.apps summary{color:#CFE1FF}.apps .menu{background:#3A5078;border-color:#CFE1FF}}
 </style>`;
@@ -59,8 +62,8 @@ const FOOT = { en: 'free software. Nothing you load leaves your browser.', es: '
 const SRC = { en: 'source (AGPL-3.0)', es: 'código fuente (AGPL-3.0)' };
 
 const CLUB_TOP = {
-  en: `<div class="top"><nav aria-label="site"><a href="/en/">home</a><a href="/en/manifesto/">manifesto</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/en/filter/" aria-current="page">filter</a><a href="/en/bunny-time/">bunny time</a></div></details></nav><nav class="lang" aria-label="language"><b aria-current="true">en</b> &middot; <a href="/es/filter/" hreflang="es" lang="es" aria-label="es, Español">es</a></nav></div>`,
-  es: `<div class="top"><nav aria-label="sitio"><a href="/es/">inicio</a><a href="/es/manifiesto/">manifiesto</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/es/filter/" aria-current="page">filtro</a><a href="/es/bunny-time/">bunny time</a></div></details></nav><nav class="lang" aria-label="idioma"><a href="/en/filter/" hreflang="en" lang="en" aria-label="en, English">en</a> &middot; <b aria-current="true">es</b></nav></div>`,
+  en: `<div class="top"><nav aria-label="site"><a href="/en/">home</a><a href="/en/manifesto/">manifesto</a><a href="/en/bunny-time/">bunny time</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/en/filter/" aria-current="page">filter</a></div></details></nav><nav class="lang" aria-label="language"><b aria-current="true">en</b> &middot; <a href="/es/filter/" hreflang="es" lang="es" aria-label="es, Español">es</a></nav></div>`,
+  es: `<div class="top"><nav aria-label="sitio"><a href="/es/">inicio</a><a href="/es/manifiesto/">manifiesto</a><a href="/es/bunny-time/">bunny time</a><details class="apps"><summary>apps</summary><div class="menu"><a href="/es/filter/" aria-current="page">filtro</a></div></details></nav><nav class="lang" aria-label="idioma"><a href="/en/filter/" hreflang="en" lang="en" aria-label="en, English">en</a> &middot; <b aria-current="true">es</b></nav></div>`,
 };
 const clubHead = l => `
 <meta name="description" content="${esc(DESC[l])}">
