@@ -23,7 +23,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 // ---- club shell: exactly what the club site's gate (esti-nyc scripts/check-bilingual.py) expects ----
 const APPS_CSS = `<style>
 .apps{position:relative}
-.top{flex-wrap:wrap;row-gap:.25rem}
+div.top{flex-wrap:wrap;row-gap:.25rem}
 .top nav:not(.lang){flex-wrap:wrap;column-gap:clamp(.6rem,3vw,1.25rem);font-size:min(1em,3.6vw)}
 .top nav:not(.lang)>a{white-space:nowrap}
 .top nav.lang{margin-left:auto}
